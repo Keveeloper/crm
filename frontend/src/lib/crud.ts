@@ -78,3 +78,13 @@ export function useAccountOptions(search: string) {
     placeholderData: keepPreviousData,
   })
 }
+
+/** Contactos de una cuenta para selectores. */
+export function useContactOptions(accountId: string | null | undefined) {
+  return useQuery({
+    queryKey: ['contacts', 'list', 'options', accountId],
+    enabled: !!accountId,
+    queryFn: async () =>
+      (await api.get<Paginated<{ id: string; name: string }>>('/contacts', { params: { accountId, limit: 100 } })).data.data,
+  })
+}

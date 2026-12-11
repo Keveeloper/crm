@@ -5,6 +5,7 @@ import { ActivitiesModule } from '../activities/activities.module.js';
 import { ContactsModule } from '../contacts/contacts.module.js';
 import { DocumentsModule } from '../documents/documents.module.js';
 import { HistoryModule } from '../history/history.module.js';
+import { OpportunitiesModule } from '../opportunities/opportunities.module.js';
 import { Lead } from './lead.entity.js';
 import { LeadsController } from './leads.controller.js';
 import { LeadsService } from './leads.service.js';
@@ -17,6 +18,7 @@ import { LeadsService } from './leads.service.js';
     ContactsModule,
     ActivitiesModule,
     DocumentsModule,
+    OpportunitiesModule,
   ],
   controllers: [LeadsController],
   providers: [LeadsService],

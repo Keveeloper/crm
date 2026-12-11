@@ -13,36 +13,11 @@ import { AuditInfo, RecordHistory } from '@/features/history/RecordHistory'
 import { errorMessage } from '@/lib/api'
 import { MODULE_LABELS, ROLE_DESCRIPTIONS, ROLE_LABELS } from '@/lib/format'
 import { useAuthStore, useCan } from '@/stores/auth.store'
-import type { Action, AppModuleKey, Permissions, Role, User } from '@/types/api'
+import type { Action, AppModuleKey, Permissions, User } from '@/types/api'
 import { useUpdateUser, useUser } from './api'
 import { PermissionsMatrix } from './PermissionsMatrix'
 
 const EDITABLE_ROLES = ['admin', 'sales', 'support', 'readonly', 'custom'] as const
-
-const FIELD_LABELS: Record<string, string> = {
-  name: 'Nombre',
-  email: 'Correo',
-  role: 'Rol',
-  permissions: 'Permisos',
-  isActive: 'Activo',
-}
-
-function formatHistoryValue(field: string, value: string | null) {
-  if (value === null) return null
-  if (field === 'role') return ROLE_LABELS[value as Role] ?? value
-  if (field === 'isActive') return value === 'true' ? 'Sí' : 'No'
-  if (field === 'permissions') {
-    // Resumen legible: en qué módulos puede editar y eliminar.
-    const perms = JSON.parse(value) as Permissions
-    const list = (action: Action) =>
-      Object.entries(perms)
-        .filter(([, p]) => p?.[action])
-        .map(([m]) => MODULE_LABELS[m as AppModuleKey])
-        .join(', ') || 'ninguno'
-    return `Edita: ${list('edit')} · Elimina: ${list('delete')}`
-  }
-  return value
-}
 
 export function UserDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -126,7 +101,7 @@ function UserDetail({ user }: { user: User }) {
         </Section>
       </div>
 
-      <RecordHistory entityType="users" recordId={user.id} fieldLabels={FIELD_LABELS} formatValue={formatHistoryValue} />
+      <RecordHistory entityType="users" recordId={user.id} />
     </>
   )
 }

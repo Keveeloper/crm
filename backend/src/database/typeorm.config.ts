@@ -6,6 +6,10 @@ import { ApiKey } from '../api-keys/api-key.entity.js';
 import { Contact } from '../contacts/contact.entity.js';
 import { CrmDocument } from '../documents/document.entity.js';
 import { Lead } from '../leads/lead.entity.js';
+import { Opportunity } from '../opportunities/opportunity.entity.js';
+import { Product } from '../products/product.entity.js';
+import { QuoteItem } from '../quotes/quote-item.entity.js';
+import { Quote } from '../quotes/quote.entity.js';
 import { FieldHistory } from '../history/field-history.entity.js';
 import { Organization } from '../organizations/organization.entity.js';
 import { User } from '../users/user.entity.js';
@@ -21,6 +25,10 @@ export const ENTITIES = [
   Contact,
   Activity,
   CrmDocument,
+  Product,
+  Opportunity,
+  Quote,
+  QuoteItem,
 ];
 
 const migrationsGlob = `${import.meta.dirname.replace(/\\/g, '/')}/migrations/*.js`;

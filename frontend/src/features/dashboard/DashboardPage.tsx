@@ -5,11 +5,11 @@ import { Link } from 'react-router'
 import { PageHeader, Section } from '@/components/PageHeader'
 import { useActivityMutations, useMyActivities } from '@/features/activities/api'
 import { api } from '@/lib/api'
-import { fmtDate, fmtDateTime } from '@/lib/format'
+import { fmtDate, fmtDateTime, fmtMoney } from '@/lib/format'
 import { LEAD_STATUS_LABELS } from '@/lib/labels'
 import { cn } from '@/lib/utils'
 import { useAuthStore, useCan } from '@/stores/auth.store'
-import type { LeadStatus } from '@/types/api'
+import type { LeadStatus, OpportunityStats } from '@/types/api'
 
 const OPEN_STATUSES: LeadStatus[] = ['new', 'contacted', 'following_up']
 const BAR_COLORS: Record<LeadStatus, string> = {
@@ -30,6 +30,13 @@ export function DashboardPage() {
     enabled: canLeads,
     queryFn: async () => (await api.get<Partial<Record<LeadStatus, number>>>('/leads/stats')).data,
   })
+  const canOpportunities = useCan('opportunities')
+  const opportunities = useQuery({
+    queryKey: ['opportunities', 'stats'],
+    enabled: canOpportunities,
+    queryFn: async () => (await api.get<OpportunityStats>('/opportunities/stats')).data,
+  })
+  const o = opportunities.data
   const s = stats.data ?? {}
   const open = OPEN_STATUSES.reduce((sum, k) => sum + (s[k] ?? 0), 0)
   const max = Math.max(1, ...Object.values(s).map(Number))
@@ -37,8 +44,8 @@ export function DashboardPage() {
   const kpis = [
     { label: 'Candidatos activos', value: canLeads ? String(open) : '—', sub: `${s.new ?? 0} nuevos sin contactar` },
     { label: 'Candidatos convertidos', value: canLeads ? String(s.converted ?? 0) : '—', sub: 'Pasaron a cuenta' },
-    { label: 'Oportunidades abiertas', value: '—', sub: 'Disponible en la fase 3' },
-    { label: 'Ganado este mes', value: '—', sub: 'Disponible en la fase 3' },
+    { label: 'Oportunidades abiertas', value: o ? String(o.openCount) : '—', sub: o ? `${fmtMoney(o.openAmount)} en juego` : '' },
+    { label: 'Ganado este mes', value: o ? fmtMoney(o.wonAmount) : '—', sub: o ? `${o.wonCount} ventas · ${fmtMoney(o.wonRenewalAmount)} en renovaciones` : '' },
   ]
 
   return (

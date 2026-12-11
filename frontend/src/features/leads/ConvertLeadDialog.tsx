@@ -5,17 +5,19 @@ import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { FormError, FormField } from '@/components/FormField'
 import { AccountPicker } from '@/components/records/pickers'
+import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { api, errorMessage } from '@/lib/api'
 import { ACCOUNT_TYPE_LABELS, DOCUMENT_TYPE_LABELS, optionsOf } from '@/lib/labels'
-import { useAuthStore } from '@/stores/auth.store'
+import { useAuthStore, useCan } from '@/stores/auth.store'
 import type { AccountType, DocumentType, Lead } from '@/types/api'
 
 interface ConvertResult {
   accountId: string
   contactId: string
+  opportunityId: string | null
 }
 
 /**
@@ -38,6 +40,9 @@ export function ConvertLeadDialog({
   const [accountType, setAccountType] = useState<AccountType>('customer')
   const [existing, setExisting] = useState<{ id: string | null; label?: string }>({ id: null })
   const [skipDocs, setSkipDocs] = useState(false)
+  const canCreateOpportunity = useCan('opportunities', 'edit')
+  const [withOpportunity, setWithOpportunity] = useState(canCreateOpportunity)
+  const [opportunityName, setOpportunityName] = useState(`${lead.company ?? lead.name} — Nueva venta`.slice(0, 150))
   const [duplicates, setDuplicates] = useState<{ id: string; name: string }[]>([])
 
   const convert = useMutation({
@@ -45,13 +50,14 @@ export function ConvertLeadDialog({
       (
         await api.post<ConvertResult>(`/leads/${lead.id}/convert`, {
           ...(mode === 'existing' ? { existingAccountId: existing.id } : { accountType }),
+          ...(withOpportunity ? { opportunityName: opportunityName.trim() } : {}),
           ...(skipDocs ? { skipDocumentCheck: true } : {}),
         })
       ).data,
     onSuccess: (result) => {
       queryClient.invalidateQueries()
       toast.success('Candidato convertido')
-      navigate(`/accounts/${result.accountId}`)
+      navigate(result.opportunityId ? `/opportunities/${result.opportunityId}` : `/accounts/${result.accountId}`)
     },
     onError: (e) => {
       // 409: ya existe una cuenta con ese NIT o nombre → sugerir usarla.
@@ -132,6 +138,18 @@ export function ConvertLeadDialog({
             </FormField>
           )}
 
+          {canCreateOpportunity && (
+            <div className="flex flex-col gap-2 rounded-xl border border-border p-3">
+              <label className="flex items-center gap-2 text-sm font-semibold">
+                <input type="checkbox" className="size-4 accent-[#1F5C99]" checked={withOpportunity} onChange={(e) => setWithOpportunity(e.target.checked)} />
+                Crear también una oportunidad
+              </label>
+              {withOpportunity && (
+                <Input aria-label="Nombre de la oportunidad" maxLength={150} value={opportunityName} onChange={(e) => setOpportunityName(e.target.value)} />
+              )}
+            </div>
+          )}
+
           <FormError message={convert.isError ? errorMessage(convert.error) : null} />
         </div>
 
@@ -140,7 +158,7 @@ export function ConvertLeadDialog({
             Cancelar
           </Button>
           <Button
-            disabled={convert.isPending || blockedByDocs || (mode === 'existing' && !existing.id)}
+            disabled={convert.isPending || (withOpportunity && opportunityName.trim().length < 2) || blockedByDocs || (mode === 'existing' && !existing.id)}
             onClick={() => convert.mutate()}
           >
             {convert.isPending ? 'Convirtiendo…' : 'Convertir'}

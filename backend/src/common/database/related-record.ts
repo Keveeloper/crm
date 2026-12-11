@@ -3,16 +3,27 @@ import { In, type EntityManager } from 'typeorm';
 import { Account } from '../../accounts/account.entity.js';
 import { Contact } from '../../contacts/contact.entity.js';
 import { Lead } from '../../leads/lead.entity.js';
+import { Opportunity } from '../../opportunities/opportunity.entity.js';
 import { User } from '../../users/user.entity.js';
 
 /**
  * Registros a los que se pueden ligar actividades y documentos.
  * La clave es la misma del módulo de permisos.
  */
-export const RELATED_TYPES = ['leads', 'accounts', 'contacts'] as const;
+export const RELATED_TYPES = [
+  'leads',
+  'accounts',
+  'contacts',
+  'opportunities',
+] as const;
 export type RelatedType = (typeof RELATED_TYPES)[number];
 
-const ENTITY_BY_TYPE = { leads: Lead, accounts: Account, contacts: Contact };
+const ENTITY_BY_TYPE = {
+  leads: Lead,
+  accounts: Account,
+  contacts: Contact,
+  opportunities: Opportunity,
+};
 
 /** 404 si el registro no existe en la organización. */
 export async function assertRelatedExists(

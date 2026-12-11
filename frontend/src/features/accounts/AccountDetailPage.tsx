@@ -11,11 +11,12 @@ import { Button } from '@/components/ui/button'
 import { ActivitiesPanel } from '@/features/activities/ActivitiesPanel'
 import { CONTACT_SECTIONS, contactsApi } from '@/features/contacts/config'
 import { DocumentsPanel } from '@/features/documents/DocumentsPanel'
+import { AccountOpportunities } from '@/features/opportunities/AccountOpportunities'
 import { AuditInfo, RecordHistory } from '@/features/history/RecordHistory'
 import { errorMessage } from '@/lib/api'
 import { ACCOUNT_TYPE_LABELS, statusColor } from '@/lib/labels'
 import { useCan } from '@/stores/auth.store'
-import { ACCOUNT_FIELD_LABELS, ACCOUNT_SECTIONS, accountsApi, formatAccountHistory } from './config'
+import { ACCOUNT_SECTIONS, accountsApi } from './config'
 
 export function AccountDetailPage() {
   const { id = '' } = useParams()
@@ -69,6 +70,9 @@ export function AccountDetailPage() {
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-5">
           <RecordDetails sections={ACCOUNT_SECTIONS} record={a as unknown as Record<string, unknown>} />
+          <Section title="Información del sistema">
+            <AuditInfo record={a} />
+          </Section>
           {canViewContacts && (
             <Section
               title="Contactos"
@@ -100,14 +104,12 @@ export function AccountDetailPage() {
               </ul>
             </Section>
           )}
-          <Section title="Información del sistema">
-            <AuditInfo record={a} />
-          </Section>
+          <AccountOpportunities account={a} />
         </div>
         <div className="flex flex-col gap-5">
           <DocumentsPanel parentType="accounts" parentId={a.id} canEdit={canEdit} driveFolderUrl={a.driveFolderUrl} />
           <ActivitiesPanel relatedType="accounts" relatedId={a.id} canEdit={canEdit} />
-          <RecordHistory entityType="accounts" recordId={a.id} fieldLabels={ACCOUNT_FIELD_LABELS} formatValue={formatAccountHistory} />
+          <RecordHistory entityType="accounts" recordId={a.id} />
         </div>
       </div>
 
@@ -144,7 +146,7 @@ export function AccountDetailPage() {
         open={deleting}
         onOpenChange={setDeleting}
         title="Eliminar cuenta"
-        description={`Se eliminará "${a.name}" con sus actividades y documentos. Si tiene contactos, primero hay que eliminarlos o moverlos. No se puede deshacer.`}
+        description={`Se eliminará "${a.name}" con sus actividades y documentos. Si tiene contactos u oportunidades, primero hay que eliminarlos o moverlos. No se puede deshacer.`}
         pending={remove.isPending}
         onConfirm={() =>
           remove.mutate(a.id, {

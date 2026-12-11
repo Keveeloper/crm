@@ -1,58 +1,45 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router'
 import { Section } from '@/components/PageHeader'
 import { api } from '@/lib/api'
 import { fmtDateTime } from '@/lib/format'
 import type { AppModuleKey, HistoryEntry, Paginated } from '@/types/api'
+import { HistoryRows } from './HistoryRows'
+
+const LATEST = 5
 
 /**
- * Lista relacionada "Historial" (como en Salesforce). Reutilizable en cualquier registro:
- * <RecordHistory entityType="leads" recordId={lead.id} fieldLabels={{ status: 'Estado' }} />
+ * Lista relacionada "Historial": los últimos cambios y un enlace al historial completo.
+ * Las etiquetas de cada tipo de registro están en registry.ts.
  */
-export function RecordHistory({
-  entityType,
-  recordId,
-  fieldLabels = {},
-  formatValue = (_field, value) => value,
-}: {
-  entityType: AppModuleKey
-  recordId: string
-  fieldLabels?: Record<string, string>
-  formatValue?: (field: string, value: string | null) => string | null
-}) {
+export function RecordHistory({ entityType, recordId }: { entityType: AppModuleKey; recordId: string }) {
   const history = useQuery({
     queryKey: ['history', entityType, recordId],
     queryFn: async () =>
-      (await api.get<Paginated<HistoryEntry>>(`/history/${entityType}/${recordId}`, { params: { limit: 50 } })).data,
+      (await api.get<Paginated<HistoryEntry>>(`/history/${entityType}/${recordId}`, { params: { limit: LATEST } })).data,
   })
-
-  const show = (field: string, value: string | null) => formatValue(field, value) ?? '—'
+  const total = history.data?.total ?? 0
 
   return (
-    <Section title="Historial" aside={<span className="text-[13px] text-muted-foreground">{history.data?.total ?? 0} cambios</span>}>
+    <Section
+      title="Historial"
+      aside={
+        <span className="text-[13px] text-muted-foreground">
+          {total} {total === 1 ? 'cambio' : 'cambios'}
+        </span>
+      }
+    >
       {history.isPending && <p className="px-5 pb-5 text-muted-foreground">Cargando…</p>}
       {history.data?.data.length === 0 && <p className="px-5 pb-5 text-muted-foreground">Sin cambios registrados.</p>}
-      <ul>
-        {history.data?.data.map((h) => (
-          <li key={h.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-t border-[#F0F1F4] px-5 py-3">
-            <span className="min-w-0">
-              {h.field === 'created' ? (
-                <b>Registro creado</b>
-              ) : (
-                <>
-                  <b>{fieldLabels[h.field] ?? h.field}</b>
-                  <span className="text-muted-foreground">: </span>
-                  <span className="text-muted-foreground line-through decoration-[#9CA3AF]">{show(h.field, h.oldValue)}</span>
-                  <span className="text-muted-foreground"> → </span>
-                  <span>{show(h.field, h.newValue)}</span>
-                </>
-              )}
-            </span>
-            <span className="text-[13px] text-muted-foreground">
-              {h.changedBy?.name ?? 'Sistema'} · {fmtDateTime(h.changedAt)}
-            </span>
-          </li>
-        ))}
-      </ul>
+      <HistoryRows entityType={entityType} entries={history.data?.data ?? []} />
+      {total > LATEST && (
+        <Link
+          to={`/${entityType}/${recordId}/history`}
+          className="block border-t border-[#F0F1F4] px-5 py-3 text-center text-[13px] font-semibold text-brand hover:underline"
+        >
+          Ver todos ({total})
+        </Link>
+      )}
     </Section>
   )
 }

@@ -41,13 +41,16 @@ src/
   auth/           login, registro, /auth/me, cambio de contraseña (JWT)
   users/          usuarios, roles y permisos por módulo
   api-keys/       llaves de integración (cada una con su usuario de integración)
-  organizations/  la empresa (multi-tenant)
+  organizations/  la empresa (multi-tenant): datos, logo y condiciones de las cotizaciones
   history/        historial de cambios por campo (lista relacionada "Historial")
   leads/          candidatos: deduplicación, upsert por id externo, conversión
   accounts/       cuentas (empresas)
   contacts/       contactos de cada cuenta
   activities/     tareas, llamadas, reuniones y notas de cualquier registro
   documents/      enlaces de Drive + checklist de documentos obligatorios
+  products/       catálogo: precio sin IVA, IVA y tipo de cobro
+  opportunities/  oportunidades: tablero por etapas, tipo Nueva venta / Renovación
+  quotes/         cotizaciones: líneas, totales, estados y PDF
   common/         AuditedEntity, permisos, paginación, helpers
   database/       configuración de TypeORM y migraciones
 ```
@@ -91,6 +94,30 @@ Responde `{ "created": true|false, "lead": {...} }`. Se puede repetir sin crear 
 `POST /api/v1/leads/{id}/convert` crea la cuenta y el contacto principal, y mueve los documentos y actividades a la cuenta.
 Exige el RUT, la Cámara de Comercio y la cédula del representante legal **aprobados** (400 con `missingDocuments` si falta alguno; solo un administrador puede saltarse la revisión con `skipDocumentCheck`).
 Si la empresa ya existe como cuenta (mismo NIT o nombre), responde 409; para agregar el contacto a esa cuenta, se envía `existingAccountId`.
+Con `opportunityName` crea también la oportunidad y devuelve `opportunityId`.
+
+### Registrar una renovación pagada
+
+Cuando el SaaS cobra la mensualidad, crea la venta ya ganada. `amount` va **sin IVA** y `externalId` es el id del pago:
+
+```http
+POST /api/v1/opportunities
+Authorization: Bearer crm_<id>_<secreto>
+Content-Type: application/json
+
+{ "name": "Renovación enero", "accountId": "<id de la cuenta>", "type": "renewal", "stage": "won", "amount": 2400000, "externalId": "pago-123" }
+```
+
+Si ese `externalId` ya existe responde **409**: el pago ya estaba registrado y no se duplica.
+
+### Cotizaciones
+
+- `POST /api/v1/quotes` con `opportunityId` e `items` (`productId`, o `name` y `unitPrice`). El número (`COT-0001`) es consecutivo por empresa.
+- Solo se edita en borrador. `PATCH /quotes/{id}/status` la pasa a `sent`, `accepted`, `rejected` o de nuevo `draft`.
+- Al aceptarla, el valor de la oportunidad pasa a ser el de la cotización sin IVA. Solo puede haber una aceptada por oportunidad.
+- `GET /quotes/{id}/pdf` genera el PDF con los datos de **Mi empresa** (menú del avatar).
+- La portada del PDF (título, módulos, beneficios, pasos) sale de la **Propuesta para el PDF** del producto. Al enviar la cotización se guarda una copia: cambiar el producto no altera lo ya enviado.
+- Cada línea tiene `billingPeriod` (`one_time`, `monthly`, `yearly`; por defecto el del producto) y `condition`, el texto de la columna Condición.
 
 ## Despliegue
 
@@ -104,6 +131,6 @@ Variable: `VITE_API_URL=https://<tu-backend>.up.railway.app`. El archivo `public
 
 1. ✅ Base: auth, usuarios y permisos, API Keys, multi-tenant, auditoría e historial.
 2. ✅ Candidatos (API desde el SaaS + deduplicación), cuentas, contactos, actividades, documentos (URLs de Drive), conversión.
-3. Productos, oportunidades (kanban, tipo Nueva venta / Renovación), cotizaciones con PDF.
+3. ✅ Productos, oportunidades (kanban, tipo Nueva venta / Renovación), cotizaciones con PDF.
 4. Renovaciones automáticas desde el SaaS, webhooks.
 5. Informes personalizados, casos, dashboards, servidor MCP.

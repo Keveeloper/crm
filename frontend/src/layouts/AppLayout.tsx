@@ -1,8 +1,7 @@
 import { useState } from 'react'
-import { KeyRound, LogOut, Menu, Users } from 'lucide-react'
+import { Building2, KeyRound, LogOut, Menu, Users } from 'lucide-react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { Logo } from '@/components/Logo'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,6 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { CompanyLogo } from '@/features/organization/CompanyLogo'
 import { ROLE_LABELS, initials } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth.store'
@@ -41,7 +41,7 @@ export function AppLayout() {
       <header className="sticky top-0 z-30 bg-brand text-white shadow-[0_2px_8px_rgba(16,24,40,.12)]">
         <div className="flex h-16 items-center gap-5 px-[clamp(16px,3vw,32px)]">
           <NavLink to="/" className="flex-none">
-            <Logo />
+            <CompanyLogo />
           </NavLink>
 
           <nav className="ml-3 hidden min-w-0 flex-1 items-center gap-0.5 overflow-x-auto xl:flex">
@@ -92,6 +92,11 @@ export function AppLayout() {
               {can('users') && (
                 <DropdownMenuItem className="gap-2.5 px-4 py-3" onClick={() => navigate('/users')}>
                   <Users className="size-4" /> Usuarios y permisos
+                </DropdownMenuItem>
+              )}
+              {user.role === 'admin' && (
+                <DropdownMenuItem className="gap-2.5 px-4 py-3" onClick={() => navigate('/company')}>
+                  <Building2 className="size-4" /> Mi empresa
                 </DropdownMenuItem>
               )}
               {user.role === 'admin' && (

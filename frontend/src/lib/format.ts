@@ -24,8 +24,16 @@ const date = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium' })
 export const fmtDateTime = (value?: string | null) => (value ? dateTime.format(new Date(value)) : '—')
 export const fmtDate = (value?: string | null) => (value ? date.format(new Date(value)) : '—')
 
-export const fmtMoney = (value: number | string) =>
-  '$ ' + Math.round(Number(value) || 0).toLocaleString('es-CO')
+/** Fecha sin hora (AAAA-MM-DD). Se lee en UTC para que no se corra un día. */
+const day = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeZone: 'UTC' })
+export const fmtDay = (value?: string | null) => (value ? day.format(new Date(value)) : '—')
+
+/** Pesos; los centavos solo aparecen si los hay. */
+export const fmtMoney = (value: number | string) => {
+  const n = Number(value) || 0
+  const digits = Number.isInteger(n) ? 0 : 2
+  return '$ ' + n.toLocaleString('es-CO', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+}
 
 export const initials = (name?: string) =>
   (name ?? '?')
@@ -47,3 +55,6 @@ export const MODULE_LABELS: Record<AppModuleKey, string> = {
   cases: 'Casos',
   users: 'Usuarios',
 }
+
+/** Porcentaje con coma decimal (12,5%). */
+export const fmtPercent = (value: number) => `${value.toLocaleString('es-CO')}%`

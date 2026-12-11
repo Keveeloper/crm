@@ -1,0 +1,21 @@
+import { fmtDay, fmtMoney } from '@/lib/format'
+import { QUOTE_STATUS_LABELS } from '@/lib/labels'
+import type { QuoteStatus } from '@/types/api'
+
+export const QUOTE_FIELD_LABELS: Record<string, string> = {
+  status: 'Estado',
+  validUntil: 'Válida hasta',
+  notes: 'Notas',
+  subtotal: 'Subtotal',
+  discount: 'Descuento',
+  tax: 'IVA',
+  total: 'Total',
+}
+
+export function formatQuoteHistory(field: string, value: string | null) {
+  if (value === null) return null
+  if (field === 'status') return QUOTE_STATUS_LABELS[value as QuoteStatus] ?? value
+  if (field === 'validUntil') return fmtDay(value)
+  if (['subtotal', 'discount', 'tax', 'total'].includes(field)) return fmtMoney(value)
+  return value
+}

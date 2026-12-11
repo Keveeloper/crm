@@ -1,11 +1,16 @@
 import type {
   AccountType,
   ActivityType,
+  BillingPeriod,
   DocumentStatus,
   DocumentType,
   Industry,
   LeadSource,
   LeadStatus,
+  OpportunityStage,
+  OpportunityType,
+  ProductFamily,
+  QuoteStatus,
 } from '@/types/api'
 
 export const LEAD_STATUS_LABELS: Record<LeadStatus, string> = {
@@ -62,12 +67,45 @@ export const DOCUMENT_STATUS_LABELS: Record<DocumentStatus | 'missing', string> 
   rejected: 'Rechazado',
 }
 
+export const PRODUCT_FAMILY_LABELS: Record<ProductFamily, string> = {
+  software: 'Software',
+  services: 'Servicios',
+  support: 'Soporte',
+}
+
+export const BILLING_PERIOD_LABELS: Record<BillingPeriod, string> = {
+  one_time: 'Pago único',
+  monthly: 'Mensual',
+  yearly: 'Anual',
+}
+
+export const STAGE_LABELS: Record<OpportunityStage, string> = {
+  qualify: 'Calificar',
+  present: 'Presentar',
+  propose: 'Proponer',
+  negotiate: 'Negociar',
+  won: 'Ganada',
+  lost: 'Perdida',
+}
+
+export const OPPORTUNITY_TYPE_LABELS: Record<OpportunityType, string> = {
+  new_business: 'Nueva venta',
+  renewal: 'Renovación',
+}
+
+export const QUOTE_STATUS_LABELS: Record<QuoteStatus, string> = {
+  draft: 'Borrador',
+  sent: 'Enviada',
+  accepted: 'Aceptada',
+  rejected: 'Rechazada',
+}
+
 /** Color del tag según el estado (como en la demo). */
 export function statusColor(value: string): 'blue' | 'green' | 'orange' | 'gray' | 'red' {
-  if (['converted', 'customer', 'approved'].includes(value)) return 'green'
-  if (['new', 'prospect', 'pending'].includes(value)) return 'blue'
+  if (['converted', 'customer', 'approved', 'won', 'accepted'].includes(value)) return 'green'
+  if (['new', 'prospect', 'pending', 'qualify', 'draft'].includes(value)) return 'blue'
   if (['unqualified', 'missing'].includes(value)) return 'gray'
-  if (value === 'rejected') return 'red'
+  if (['rejected', 'lost'].includes(value)) return 'red'
   return 'orange'
 }
 

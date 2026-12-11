@@ -162,7 +162,7 @@ export class AccountsService {
     } catch (error) {
       if (isForeignKeyViolation(error)) {
         throw new ConflictException(
-          'La cuenta tiene contactos: elimínalos o muévelos primero',
+          'La cuenta tiene contactos u oportunidades: elimínalos o muévelos primero',
         );
       }
       throw error;

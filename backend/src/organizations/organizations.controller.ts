@@ -14,7 +14,7 @@ export class OrganizationsController {
   @Get()
   @Can.Anyone()
   findCurrent() {
-    return this.organizations.findCurrent();
+    return this.organizations.findCurrentWithLogo();
   }
 
   @Patch()

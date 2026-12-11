@@ -26,9 +26,35 @@ export class OrganizationsService {
     return organization;
   }
 
+  async findCurrentWithLogo() {
+    const organization = await this.repo
+      .createQueryBuilder('organization')
+      .addSelect('organization.logo')
+      .where('organization.id = :id', {
+        id: this.auth.requireUser().organizationId,
+      })
+      .getOne();
+    if (!organization) throw new NotFoundException();
+    return organization;
+  }
+
   async updateCurrent(dto: UpdateOrganizationDto) {
     const organization = await this.findCurrent();
     await this.repo.update({ id: organization.id }, dto);
-    return this.findCurrent();
+    return this.findCurrentWithLogo();
+  }
+
+  /**
+   * Siguiente número de cotización (COT-0001). El incremento bloquea la fila de la
+   * organización hasta que termine la transacción: dos cotizaciones nunca quedan con el mismo número.
+   */
+  async nextQuoteNumber(manager: EntityManager) {
+    const id = this.auth.requireUser().organizationId;
+    await manager.increment(Organization, { id }, 'lastQuoteNumber', 1);
+    const { lastQuoteNumber } = await manager.findOneOrFail(Organization, {
+      select: { id: true, lastQuoteNumber: true },
+      where: { id },
+    });
+    return `COT-${String(lastQuoteNumber).padStart(4, '0')}`;
   }
 }

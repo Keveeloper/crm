@@ -51,6 +51,15 @@ export interface Organization {
   id: string
   name: string
   taxId: string | null
+  address: string | null
+  city: string | null
+  phone: string | null
+  email: string | null
+  website: string | null
+  quoteTerms: string | null
+  updatedAt: string
+  /** Solo lo trae GET /organization. */
+  logo?: string | null
 }
 
 export interface Paginated<T> {
@@ -144,7 +153,7 @@ export interface Contact extends Audited {
   externalId: string | null
 }
 
-export type RelatedType = 'leads' | 'accounts' | 'contacts'
+export type RelatedType = 'leads' | 'accounts' | 'contacts' | 'opportunities'
 export type ActivityType = 'task' | 'call' | 'meeting' | 'note'
 
 export interface Activity extends Audited {
@@ -182,4 +191,115 @@ export interface DocumentsResponse {
 export interface DuplicatesError {
   message: string
   duplicates: { leads?: Partial<Lead>[]; accounts?: Partial<Account>[] } | Partial<Account>[]
+}
+
+// ---------- Fase 3: oportunidades y cotizaciones ----------
+
+export type ProductFamily = 'software' | 'services' | 'support'
+export type BillingPeriod = 'one_time' | 'monthly' | 'yearly'
+
+export interface ProposalBlock {
+  title: string
+  text?: string | null
+}
+
+/** Contenido comercial del producto para el PDF de la cotización. */
+export interface Proposal {
+  kicker?: string | null
+  title: string
+  highlight?: string | null
+  intro?: string | null
+  tags?: string[]
+  priceNote?: string | null
+  totalNote?: string | null
+  modules?: ProposalBlock[]
+  benefits?: string[]
+  extras?: string[]
+  extrasNote?: string | null
+  steps?: ProposalBlock[]
+  ctaTitle?: string | null
+  ctaText?: string | null
+  disclaimer?: string | null
+}
+
+export interface Product extends Audited {
+  name: string
+  code: string | null
+  family: ProductFamily
+  price: number
+  taxRate: number
+  billingPeriod: BillingPeriod
+  isActive: boolean
+  description: string | null
+  /** Solo en el detalle. */
+  proposal?: Proposal | null
+  externalId: string | null
+}
+
+export type OpportunityStage = 'qualify' | 'present' | 'propose' | 'negotiate' | 'won' | 'lost'
+export type OpportunityType = 'new_business' | 'renewal'
+
+export interface Opportunity extends Audited {
+  name: string
+  accountId: string
+  account?: UserRef
+  contactId: string | null
+  contact?: UserRef | null
+  type: OpportunityType
+  stage: OpportunityStage
+  probability: number
+  amount: number
+  closeDate: string | null
+  closedAt: string | null
+  lostReason: string | null
+  description: string | null
+  ownerId: string | null
+  owner?: UserRef | null
+  externalId: string | null
+}
+
+export interface BoardColumn {
+  stage: OpportunityStage
+  count: number
+  amount: number
+  items: Opportunity[]
+}
+
+export interface OpportunityStats {
+  openCount: number
+  openAmount: number
+  wonCount: number
+  wonAmount: number
+  wonRenewalAmount: number
+}
+
+export type QuoteStatus = 'draft' | 'sent' | 'accepted' | 'rejected'
+
+export interface QuoteItem {
+  id: string
+  productId: string | null
+  name: string
+  description: string | null
+  quantity: number
+  unitPrice: number
+  billingPeriod: BillingPeriod
+  /** Condición que sale en el PDF; vacía: según el cobro. */
+  condition: string | null
+  discountRate: number
+  taxRate: number
+}
+
+export interface Quote extends Audited {
+  number: string
+  opportunityId: string
+  opportunity?: UserRef & { account?: UserRef; contact?: UserRef | null }
+  status: QuoteStatus
+  validUntil: string | null
+  notes: string | null
+  subtotal: number
+  discount: number
+  tax: number
+  total: number
+  /** Solo en el detalle. */
+  items?: QuoteItem[]
 }

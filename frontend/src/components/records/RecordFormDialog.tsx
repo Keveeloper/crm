@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { AxiosError } from 'axios'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { Link } from 'react-router'
 import { FormError, FormField } from '@/components/FormField'
 import { Button } from '@/components/ui/button'
@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { errorMessage } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { AccountPicker, UserPicker } from './pickers'
+import { AccountPicker, ContactPicker, UserPicker } from './pickers'
 import type { FieldDef, FieldSection } from './fields'
 
 type Values = Record<string, unknown>
@@ -56,6 +56,8 @@ export function RecordFormDialog({
 }) {
   const form = useForm<Values>({ defaultValues: initialValues })
   const { errors, dirtyFields, isSubmitting } = form.formState
+  const accountId = useWatch({ control: form.control, name: 'accountId' }) as string | undefined
+  const hasContact = sections.some((s) => s.fields.some((f) => f.type === 'contact'))
   const [error, setError] = useState<string | null>(null)
   const [duplicates, setDuplicates] = useState<Record<string, Duplicate[]> | null>(null)
   const [labels, setLabels] = useState(initialLabels)
@@ -68,7 +70,14 @@ export function RecordFormDialog({
       const keys = isEdit
         ? Object.keys(dirtyFields)
         : Object.keys(values).filter((k) => values[k] !== '' && values[k] !== null && values[k] !== undefined)
-      const payload = Object.fromEntries(keys.map((k) => [k, values[k] === '' ? null : values[k]]))
+      const numeric = new Set(
+        sections.flatMap((s) => s.fields).filter((f) => f.type === 'number' || f.type === 'money').map((f) => f.key),
+      )
+      const payload = Object.fromEntries(
+        keys
+          .filter((k) => !(numeric.has(k) && values[k] === ''))
+          .map((k) => [k, values[k] === '' ? null : numeric.has(k) ? Number(values[k]) : values[k]]),
+      )
       if (isEdit && keys.length === 0) return onOpenChange(false)
       try {
         await onSubmit(payload, { allowDuplicates })
@@ -146,10 +155,39 @@ export function RecordFormDialog({
                 valueLabel={labels[field.key]}
                 onChange={(value, label) => {
                   f.onChange(value)
+                  // El contacto es de la cuenta anterior: hay que elegirlo de nuevo.
+                  if (hasContact) form.setValue('contactId', '', { shouldDirty: true })
                   setLabels((l) => ({ ...l, [field.key]: label }))
                 }}
               />
             )}
+          />
+        )
+      case 'contact':
+        return (
+          <Controller
+            control={form.control}
+            name={field.key}
+            render={({ field: f }) => (
+              <ContactPicker id={id} accountId={accountId} value={f.value as string | null} onChange={f.onChange} />
+            )}
+          />
+        )
+      case 'number':
+      case 'money':
+        return (
+          <Input
+            id={id}
+            type="number"
+            step={field.type === 'money' ? '0.01' : 'any'}
+            min={field.min ?? 0}
+            max={field.max}
+            placeholder={field.placeholder}
+            {...form.register(field.key, {
+              ...rules,
+              min: { value: field.min ?? 0, message: `Mínimo ${field.min ?? 0}` },
+              max: field.max === undefined ? undefined : { value: field.max, message: `Máximo ${field.max}` },
+            })}
           />
         )
       default:

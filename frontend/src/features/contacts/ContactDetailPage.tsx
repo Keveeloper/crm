@@ -12,7 +12,7 @@ import { ActivitiesPanel } from '@/features/activities/ActivitiesPanel'
 import { AuditInfo, RecordHistory } from '@/features/history/RecordHistory'
 import { errorMessage } from '@/lib/api'
 import { useCan } from '@/stores/auth.store'
-import { CONTACT_FIELD_LABELS, CONTACT_SECTIONS, contactsApi, formatContactHistory } from './config'
+import { CONTACT_SECTIONS, contactsApi } from './config'
 
 export function ContactDetailPage() {
   const { id = '' } = useParams()
@@ -67,7 +67,7 @@ export function ContactDetailPage() {
         </div>
         <div className="flex flex-col gap-5">
           <ActivitiesPanel relatedType="contacts" relatedId={c.id} canEdit={canEdit} />
-          <RecordHistory entityType="contacts" recordId={c.id} fieldLabels={CONTACT_FIELD_LABELS} formatValue={formatContactHistory} />
+          <RecordHistory entityType="contacts" recordId={c.id} />
         </div>
       </div>
 

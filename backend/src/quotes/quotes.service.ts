@@ -1,0 +1,319 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { AuthenticationContext } from '@nestjs/authentication';
+import { EntityManager, In, Repository } from 'typeorm';
+import type { Paginated } from '../common/dto/pagination.dto.js';
+import {
+  isUniqueViolation,
+  withAuditUsers,
+} from '../common/database/query.helpers.js';
+import { assertRelatedExists } from '../common/database/related-record.js';
+import { HistoryService } from '../history/history.service.js';
+import { OpportunitiesService } from '../opportunities/opportunities.service.js';
+import { OrganizationsService } from '../organizations/organizations.service.js';
+import { Product } from '../products/product.entity.js';
+import {
+  CreateQuoteDto,
+  ListQuotesQueryDto,
+  QuoteItemDto,
+  UpdateQuoteDto,
+} from './dto/quote.dto.js';
+import { QuoteItem } from './quote-item.entity.js';
+import { quotePdf } from './quote-pdf.js';
+import { quoteTotals } from './quote-totals.js';
+import {
+  QUOTE_TRANSITIONS,
+  Quote,
+  type QuoteProposal,
+  type QuoteStatus,
+} from './quote.entity.js';
+
+const ENTITY = 'quotes';
+const MAX_TOTAL = 99_999_999_999;
+
+@Injectable()
+export class QuotesService {
+  constructor(
+    @InjectRepository(Quote) private readonly repo: Repository<Quote>,
+    private readonly auth: AuthenticationContext,
+    private readonly history: HistoryService,
+    private readonly opportunities: OpportunitiesService,
+    private readonly organizations: OrganizationsService,
+  ) {}
+
+  async findAll(query: ListQuotesQueryDto): Promise<Paginated<Quote>> {
+    const { page, limit, search, status, opportunityId } = query;
+    const qb = this.baseQuery();
+    if (status) qb.andWhere('quote.status = :status', { status });
+    if (opportunityId)
+      qb.andWhere('quote.opportunityId = :opportunityId', { opportunityId });
+    if (search)
+      qb.andWhere(
+        '(quote.number ILIKE :s OR opportunity.name ILIKE :s OR account.name ILIKE :s)',
+        { s: `%${search}%` },
+      );
+    const [data, total] = await qb
+      .orderBy('quote.createdAt', 'DESC')
+      .skip((page - 1) * limit)
+      .take(limit)
+      .getManyAndCount();
+    return { data, total, page, limit };
+  }
+
+  async findOne(id: string): Promise<Quote> {
+    const quote = await withAuditUsers(this.baseQuery(), 'quote')
+      .leftJoinAndSelect('quote.items', 'item')
+      .andWhere('quote.id = :id', { id })
+      .orderBy('item.position', 'ASC')
+      .getOne();
+    if (!quote) throw new NotFoundException('Cotización no encontrada');
+    return quote;
+  }
+
+  async create(dto: CreateQuoteDto) {
+    const me = this.auth.requireUser();
+    const { items = [], ...data } = dto;
+    await assertRelatedExists(
+      this.repo.manager,
+      'opportunities',
+      dto.opportunityId,
+      me.organizationId,
+    );
+    const lines = await this.resolveItems(items);
+    const id = await this.repo.manager.transaction(async (manager) => {
+      const quote = await manager.save(
+        manager.create(Quote, {
+          ...data,
+          ...this.totals(lines),
+          number: await this.organizations.nextQuoteNumber(manager),
+          organizationId: me.organizationId,
+          createdById: me.id,
+          updatedById: me.id,
+        }),
+      );
+      await this.saveItems(manager, quote.id, lines);
+      await this.history.recordCreated(ENTITY, quote, manager);
+      return quote.id;
+    });
+    return this.findOne(id);
+  }
+
+  async update(id: string, dto: UpdateQuoteDto) {
+    const me = this.auth.requireUser();
+    const before = await this.findOne(id);
+    const { items, ...data } = dto;
+    const lines = items && (await this.resolveItems(items));
+    const changes = { ...data, ...(lines && this.totals(lines)) };
+
+    await this.repo.manager.transaction(async (manager) => {
+      // La condición de estado evita editar una cotización que se envió al mismo tiempo.
+      const { affected } = await manager.update(
+        Quote,
+        { id, organizationId: me.organizationId, status: 'draft' },
+        { ...changes, updatedById: me.id },
+      );
+      if (!affected)
+        throw new ConflictException(
+          'Solo se puede editar una cotización en borrador',
+        );
+      if (lines) {
+        await manager.delete(QuoteItem, { quoteId: id });
+        await this.saveItems(manager, id, lines);
+      }
+      await this.history.recordChanges(ENTITY, before, changes, manager);
+    });
+    return this.findOne(id);
+  }
+
+  /** Cambia el estado. Al aceptarla, la oportunidad toma su valor (sin IVA). */
+  async updateStatus(id: string, status: QuoteStatus) {
+    const me = this.auth.requireUser();
+    const before = await this.findOne(id);
+    if (before.status === status) return before;
+    if (!QUOTE_TRANSITIONS[before.status].includes(status))
+      throw new ConflictException(
+        'La cotización no puede pasar a ese estado desde el actual',
+      );
+    if (status !== 'draft' && !before.items?.length)
+      throw new BadRequestException('La cotización no tiene productos');
+
+    // Al salir de borrador se guarda la propuesta; al volver, se descarta.
+    const proposal =
+      status === 'draft'
+        ? null
+        : before.status === 'draft'
+          ? await this.productProposal(before)
+          : undefined;
+
+    try {
+      await this.repo.manager.transaction(async (manager) => {
+        const { affected } = await manager.update(
+          Quote,
+          { id, organizationId: me.organizationId, status: before.status },
+          {
+            status,
+            updatedById: me.id,
+            ...(proposal !== undefined && { proposal }),
+          },
+        );
+        if (!affected)
+          throw new ConflictException(
+            'Alguien más cambió la cotización: recárgala e inténtalo de nuevo',
+          );
+        await this.history.recordChanges(ENTITY, before, { status }, manager);
+        if (status === 'accepted') {
+          const { subtotal, discount } = await manager.findOneByOrFail(Quote, {
+            id,
+          });
+          await this.opportunities.setAmount(
+            manager,
+            before.opportunityId,
+            Number((subtotal - discount).toFixed(2)),
+          );
+        }
+      });
+    } catch (error) {
+      if (isUniqueViolation(error))
+        throw new ConflictException(
+          'La oportunidad ya tiene una cotización aceptada',
+        );
+      throw error;
+    }
+    return this.findOne(id);
+  }
+
+  async remove(id: string) {
+    const { organizationId } = await this.findOne(id);
+    await this.repo.delete({ id, organizationId });
+  }
+
+  async pdf(id: string) {
+    const quote = await this.findOne(id);
+    const organization = await this.organizations.findCurrentWithLogo();
+    const proposal =
+      quote.status === 'draft'
+        ? await this.productProposal(quote)
+        : await this.savedProposal(id);
+    return {
+      number: quote.number,
+      file: await quotePdf(quote, organization, proposal),
+    };
+  }
+
+  // ---------- Internos ----------
+
+  /** Propuesta del primer producto de la cotización que tenga una. */
+  private async productProposal(quote: Quote): Promise<QuoteProposal | null> {
+    const items = quote.items ?? [];
+    const ids = items.flatMap((i) => i.productId ?? []);
+    if (!ids.length) return null;
+    const products = await this.repo.manager.find(Product, {
+      select: { id: true, proposal: true },
+      where: { id: In(ids), organizationId: quote.organizationId },
+    });
+    for (const { productId, position } of items) {
+      const proposal = products.find((p) => p.id === productId)?.proposal;
+      if (proposal) return { ...proposal, position };
+    }
+    return null;
+  }
+
+  private async savedProposal(id: string): Promise<QuoteProposal | null> {
+    const quote = await this.repo.findOneOrFail({
+      select: { id: true, proposal: true },
+      where: { id },
+    });
+    return quote.proposal ?? null;
+  }
+
+  /** Completa cada línea con los datos de su producto. */
+  private async resolveItems(
+    items: QuoteItemDto[],
+  ): Promise<Partial<QuoteItem>[]> {
+    const { organizationId } = this.auth.requireUser();
+    const ids = items.flatMap((i) => i.productId ?? []);
+    const products = new Map(
+      ids.length
+        ? (
+            await this.repo.manager.findBy(Product, {
+              id: In(ids),
+              organizationId,
+            })
+          ).map((p) => [p.id, p])
+        : [],
+    );
+    return items.map((item, position) => {
+      const product = item.productId ? products.get(item.productId) : undefined;
+      const line = `Línea ${position + 1}`;
+      if (item.productId && !product)
+        throw new BadRequestException(`${line}: el producto no existe`);
+      const name = item.name ?? product?.name;
+      const unitPrice = item.unitPrice ?? product?.price;
+      if (name === undefined || unitPrice === undefined)
+        throw new BadRequestException(
+          `${line}: indica un producto, o el nombre y el precio`,
+        );
+      return {
+        position,
+        productId: product?.id ?? null,
+        name,
+        description:
+          item.description !== undefined
+            ? item.description
+            : (product?.description ?? null),
+        quantity: item.quantity,
+        unitPrice,
+        billingPeriod:
+          item.billingPeriod ?? product?.billingPeriod ?? 'one_time',
+        condition: item.condition ?? null,
+        discountRate: item.discountRate ?? 0,
+        taxRate: item.taxRate ?? product?.taxRate ?? 0,
+      };
+    });
+  }
+
+  private totals(lines: Partial<QuoteItem>[]) {
+    const totals = quoteTotals(lines as QuoteItem[]);
+    if (totals.total > MAX_TOTAL)
+      throw new BadRequestException('El total de la cotización es muy alto');
+    return totals;
+  }
+
+  private async saveItems(
+    manager: EntityManager,
+    quoteId: string,
+    lines: Partial<QuoteItem>[],
+  ) {
+    if (lines.length)
+      await manager.insert(
+        QuoteItem,
+        lines.map((line) => ({ ...line, quoteId })),
+      );
+  }
+
+  private baseQuery() {
+    return this.repo
+      .createQueryBuilder('quote')
+      .leftJoin('quote.opportunity', 'opportunity')
+      .addSelect(['opportunity.id', 'opportunity.name'])
+      .leftJoin('opportunity.account', 'account')
+      .addSelect([
+        'account.id',
+        'account.name',
+        'account.taxId',
+        'account.address',
+        'account.city',
+        'account.phone',
+      ])
+      .leftJoin('opportunity.contact', 'contact')
+      .addSelect(['contact.id', 'contact.name', 'contact.email'])
+      .where('quote.organizationId = :org', {
+        org: this.auth.requireUser().organizationId,
+      });
+  }
+}

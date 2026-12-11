@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { useAccountOptions, useUserOptions } from '@/lib/crud'
+import { useAccountOptions, useContactOptions, useUserOptions } from '@/lib/crud'
 import { cn } from '@/lib/utils'
 
 const NONE = '__none__'
@@ -31,6 +31,36 @@ export function UserPicker({
         {users.data?.map((u) => (
           <SelectItem key={u.id} value={u.id}>
             {u.name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
+/** Selector de contacto de una cuenta. */
+export function ContactPicker({
+  id,
+  accountId,
+  value,
+  onChange,
+}: {
+  id?: string
+  accountId: string | null | undefined
+  value: string | null | undefined
+  onChange: (value: string) => void
+}) {
+  const contacts = useContactOptions(accountId)
+  return (
+    <Select value={value || NONE} onValueChange={(v) => onChange(v === NONE ? '' : v)} disabled={!accountId}>
+      <SelectTrigger id={id} className="w-full">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={NONE}>{accountId ? 'Sin contacto' : 'Elige primero la cuenta'}</SelectItem>
+        {contacts.data?.map((c) => (
+          <SelectItem key={c.id} value={c.id}>
+            {c.name}
           </SelectItem>
         ))}
       </SelectContent>

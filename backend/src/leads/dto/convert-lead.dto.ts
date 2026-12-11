@@ -1,4 +1,11 @@
-import { IsBoolean, IsIn, IsOptional, IsUUID } from 'class-validator';
+import {
+  IsBoolean,
+  IsIn,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+} from 'class-validator';
 import {
   ACCOUNT_TYPES,
   type AccountType,
@@ -14,6 +21,12 @@ export class ConvertLeadDto {
   @IsOptional()
   @IsIn(ACCOUNT_TYPES)
   accountType?: AccountType;
+
+  /** Si se envía, también se crea una oportunidad con este nombre. */
+  @IsOptional()
+  @IsString()
+  @Length(2, 150)
+  opportunityName?: string;
 
   /** Solo administradores: convertir aunque falten documentos aprobados. */
   @IsOptional()

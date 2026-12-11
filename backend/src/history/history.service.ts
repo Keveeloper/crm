@@ -2,10 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { AuthenticationContext } from '@nestjs/authentication';
 import { EntityManager, Repository } from 'typeorm';
-import type {
-  Paginated,
-  PaginationQueryDto,
-} from '../common/dto/pagination.dto.js';
+import type { Paginated } from '../common/dto/pagination.dto.js';
+import type { ListHistoryQueryDto } from './dto/list-history.dto.js';
 import { FieldHistory } from './field-history.entity.js';
 
 /** Campos que nunca se registran en el historial. */
@@ -81,17 +79,26 @@ export class HistoryService {
   async list(
     entityType: string,
     recordId: string,
-    { page, limit }: PaginationQueryDto,
+    { page, limit, search, fields, values }: ListHistoryQueryDto,
   ): Promise<Paginated<FieldHistory>> {
     const organizationId = this.auth.requireUser().organizationId;
-    const [data, total] = await this.repo
+    const qb = this.repo
       .createQueryBuilder('h')
       .leftJoin('h.changedBy', 'changedBy')
       .addSelect(['changedBy.id', 'changedBy.name'])
       .where('h.organizationId = :organizationId', { organizationId })
       .andWhere('h.entityType = :entityType', { entityType })
-      .andWhere('h.recordId = :recordId', { recordId })
+      .andWhere('h.recordId = :recordId', { recordId });
+    if (search)
+      qb.andWhere(
+        `(h.oldValue ILIKE :s OR h.newValue ILIKE :s OR changedBy.name ILIKE :s
+          OR h.field = ANY(:fields) OR h.oldValue = ANY(:values) OR h.newValue = ANY(:values))`,
+        { s: `%${search}%`, fields: fields ?? [], values: values ?? [] },
+      );
+    const [data, total] = await qb
       .orderBy('h.changedAt', 'DESC')
+      // Un mismo guardado registra varios campos a la vez: el id evita repetir u omitir filas entre páginas.
+      .addOrderBy('h.id', 'ASC')
       .skip((page - 1) * limit)
       .take(limit)
       .getManyAndCount();

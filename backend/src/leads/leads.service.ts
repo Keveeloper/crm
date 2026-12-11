@@ -24,6 +24,7 @@ import { assertPermission } from '../common/permissions/assert-permission.js';
 import { ContactsService } from '../contacts/contacts.service.js';
 import { DocumentsService } from '../documents/documents.service.js';
 import { HistoryService } from '../history/history.service.js';
+import { OpportunitiesService } from '../opportunities/opportunities.service.js';
 import { ConvertLeadDto } from './dto/convert-lead.dto.js';
 import { CreateLeadDto } from './dto/create-lead.dto.js';
 import { ListLeadsQueryDto } from './dto/list-leads-query.dto.js';
@@ -42,6 +43,7 @@ export class LeadsService {
     private readonly contacts: ContactsService,
     private readonly activities: ActivitiesService,
     private readonly documents: DocumentsService,
+    private readonly opportunities: OpportunitiesService,
   ) {}
 
   // ---------- Consultas ----------
@@ -234,6 +236,7 @@ export class LeadsService {
     const me = this.auth.requireUser();
     assertPermission(me, 'accounts', 'edit');
     assertPermission(me, 'contacts', 'edit');
+    if (dto.opportunityName) assertPermission(me, 'opportunities', 'edit');
     const lead = await this.findOne(id);
     if (lead.status === 'converted')
       throw new BadRequestException('El candidato ya fue convertido');
@@ -281,7 +284,19 @@ export class LeadsService {
         { status: changes.status },
         manager,
       );
-      return { accountId: account.id, contactId: contact.id };
+      const opportunity = dto.opportunityName
+        ? await this.opportunities.insert(manager, {
+            name: dto.opportunityName,
+            accountId: account.id,
+            contactId: contact.id,
+            ownerId: lead.ownerId,
+          })
+        : null;
+      return {
+        accountId: account.id,
+        contactId: contact.id,
+        opportunityId: opportunity?.id ?? null,
+      };
     });
 
     return { ...result, lead: await this.findOne(id) };

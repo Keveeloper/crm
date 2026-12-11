@@ -1,9 +1,9 @@
 import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
 import { Can } from '@nestjs/authorization';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { PaginationQueryDto } from '../common/dto/pagination.dto.js';
 import { PermissionPolicy } from '../common/permissions/permission.policy.js';
 import type { AppModuleKey } from '../common/permissions/permissions.js';
+import { ListHistoryQueryDto } from './dto/list-history.dto.js';
 import { HistoryService } from './history.service.js';
 
 @ApiTags('Historial')
@@ -22,7 +22,7 @@ export class HistoryController {
   list(
     @Param('entityType') entityType: string,
     @Param('recordId', ParseUUIDPipe) recordId: string,
-    @Query() query: PaginationQueryDto,
+    @Query() query: ListHistoryQueryDto,
   ) {
     return this.history.list(entityType, recordId, query);
   }

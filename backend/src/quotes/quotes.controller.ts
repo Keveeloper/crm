@@ -1,0 +1,82 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+  StreamableFile,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiProduces, ApiTags } from '@nestjs/swagger';
+import { RequirePermission } from '../common/permissions/require-permission.decorator.js';
+import {
+  CreateQuoteDto,
+  ListQuotesQueryDto,
+  UpdateQuoteDto,
+  UpdateQuoteStatusDto,
+} from './dto/quote.dto.js';
+import { QuotesService } from './quotes.service.js';
+
+@ApiTags('Cotizaciones')
+@ApiBearerAuth()
+@Controller('quotes')
+export class QuotesController {
+  constructor(private readonly quotes: QuotesService) {}
+
+  @Get()
+  @RequirePermission('quotes', 'view')
+  findAll(@Query() query: ListQuotesQueryDto) {
+    return this.quotes.findAll(query);
+  }
+
+  @Get(':id')
+  @RequirePermission('quotes', 'view')
+  findOne(@Param('id', ParseUUIDPipe) id: string) {
+    return this.quotes.findOne(id);
+  }
+
+  @Get(':id/pdf')
+  @RequirePermission('quotes', 'view')
+  @ApiProduces('application/pdf')
+  async pdf(@Param('id', ParseUUIDPipe) id: string) {
+    const { number, file } = await this.quotes.pdf(id);
+    return new StreamableFile(file, {
+      type: 'application/pdf',
+      disposition: `inline; filename="${number}.pdf"`,
+    });
+  }
+
+  @Post()
+  @RequirePermission('quotes', 'edit')
+  create(@Body() dto: CreateQuoteDto) {
+    return this.quotes.create(dto);
+  }
+
+  /** Solo en borrador (409 si ya se envió). */
+  @Patch(':id')
+  @RequirePermission('quotes', 'edit')
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateQuoteDto) {
+    return this.quotes.update(id, dto);
+  }
+
+  /** Enviar, aceptar, rechazar o volver a borrador. Al aceptarla, la oportunidad toma su valor sin IVA. */
+  @Patch(':id/status')
+  @RequirePermission('quotes', 'edit')
+  updateStatus(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateQuoteStatusDto,
+  ) {
+    return this.quotes.updateStatus(id, dto.status);
+  }
+
+  @Delete(':id')
+  @RequirePermission('quotes', 'delete')
+  @HttpCode(204)
+  async remove(@Param('id', ParseUUIDPipe) id: string) {
+    await this.quotes.remove(id);
+  }
+}

@@ -16,7 +16,10 @@ import { DocumentsModule } from './documents/documents.module.js';
 import { HealthController } from './health/health.controller.js';
 import { HistoryModule } from './history/history.module.js';
 import { LeadsModule } from './leads/leads.module.js';
+import { OpportunitiesModule } from './opportunities/opportunities.module.js';
 import { OrganizationsModule } from './organizations/organizations.module.js';
+import { ProductsModule } from './products/products.module.js';
+import { QuotesModule } from './quotes/quotes.module.js';
 import { UsersModule } from './users/users.module.js';
 
 @Module({
@@ -59,6 +62,10 @@ import { UsersModule } from './users/users.module.js';
     ContactsModule,
     ActivitiesModule,
     DocumentsModule,
+    // Fase 3: oportunidades y cotizaciones
+    ProductsModule,
+    OpportunitiesModule,
+    QuotesModule,
   ],
   controllers: [HealthController],
 })

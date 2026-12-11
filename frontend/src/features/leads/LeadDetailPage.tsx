@@ -18,7 +18,7 @@ import { fmtDateTime } from '@/lib/format'
 import { LEAD_SOURCE_LABELS, LEAD_STATUS_LABELS, statusColor } from '@/lib/labels'
 import { useCan } from '@/stores/auth.store'
 import type { DocumentType, LeadStatus } from '@/types/api'
-import { LEAD_FIELD_LABELS, LEAD_PATH, LEAD_SECTIONS, formatLeadHistory, leadsApi } from './config'
+import { LEAD_PATH, LEAD_SECTIONS, leadsApi } from './config'
 import { ConvertLeadDialog } from './ConvertLeadDialog'
 
 export function LeadDetailPage() {
@@ -147,7 +147,7 @@ export function LeadDetailPage() {
         <div className="flex flex-col gap-5">
           {!converted && <DocumentsPanel parentType="leads" parentId={l.id} canEdit={editable} driveFolderUrl={l.driveFolderUrl} />}
           {!converted && <ActivitiesPanel relatedType="leads" relatedId={l.id} canEdit={editable} />}
-          <RecordHistory entityType="leads" recordId={l.id} fieldLabels={LEAD_FIELD_LABELS} formatValue={formatLeadHistory} />
+          <RecordHistory entityType="leads" recordId={l.id} />
         </div>
       </div>
 

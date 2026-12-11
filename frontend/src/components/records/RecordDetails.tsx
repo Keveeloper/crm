@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Section } from '@/components/PageHeader'
+import { fmtDay, fmtMoney } from '@/lib/format'
 import type { FieldDef, FieldSection } from './fields'
 
 type AnyRecord = Record<string, unknown> & {
   owner?: { name: string } | null
   account?: { id: string; name: string } | null
+  contact?: { id: string; name: string } | null
 }
 
 /** Valor legible de un campo. */
@@ -19,9 +21,19 @@ function fieldValue(field: FieldDef, record: AnyRecord): ReactNode {
       </Link>
     ) : null
   }
-  if (field.type === 'checkbox') return value ? 'Sí' : 'No'
+  if (field.type === 'contact') {
+    return record.contact ? (
+      <Link to={`/contacts/${record.contact.id}`} className="font-semibold text-brand hover:underline">
+        {record.contact.name}
+      </Link>
+    ) : null
+  }
+  if (field.type === 'checkbox') return value ? '✅' : '❌'
   if (value === null || value === undefined || value === '') return null
   if (field.type === 'select') return field.options?.find((o) => o.value === value)?.label ?? String(value)
+  if (field.type === 'money') return fmtMoney(value as number)
+  if (field.type === 'number') return `${value}${field.suffix ?? ''}`
+  if (field.type === 'date') return fmtDay(value as string)
   if (field.type === 'email') {
     return <a href={`mailto:${value}`} className="text-brand hover:underline">{String(value)}</a>
   }

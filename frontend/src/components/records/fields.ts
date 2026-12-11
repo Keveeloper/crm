@@ -2,7 +2,7 @@
  * Definición de campos de un objeto (candidato, cuenta, contacto).
  * Con esto se arman el formulario de crear/editar y la vista de detalle.
  */
-export type FieldType = 'text' | 'email' | 'tel' | 'url' | 'textarea' | 'select' | 'user' | 'account' | 'checkbox'
+export type FieldType = 'text' | 'email' | 'tel' | 'url' | 'textarea' | 'select' | 'user' | 'account' | 'contact' | 'checkbox' | 'number' | 'money' | 'date'
 
 export interface FieldDef {
   key: string
@@ -13,6 +13,10 @@ export interface FieldDef {
   /** Ocupa las dos columnas del formulario. */
   wide?: boolean
   placeholder?: string
+  /** Unidad de un número (ej. "%"). */
+  suffix?: string
+  min?: number
+  max?: number
 }
 
 export interface FieldSection {
