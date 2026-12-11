@@ -1,0 +1,140 @@
+import { useState } from 'react'
+import { KeyRound, LogOut, Menu, Users } from 'lucide-react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { useQueryClient } from '@tanstack/react-query'
+import { Logo } from '@/components/Logo'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { ROLE_LABELS, initials } from '@/lib/format'
+import { cn } from '@/lib/utils'
+import { useAuthStore } from '@/stores/auth.store'
+import { NAV_ITEMS } from './nav'
+
+/** Header azul con pestañas por módulo (como la demo) y el contenido debajo. */
+export function AppLayout() {
+  const user = useAuthStore((s) => s.user)!
+  const logout = useAuthStore((s) => s.logout)
+  const navigate = useNavigate()
+  const location = useLocation()
+  const queryClient = useQueryClient()
+  const [menuOpen, setMenuOpen] = useState(false)
+
+  const can = (module: (typeof NAV_ITEMS)[number]['module']) =>
+    user.role === 'admin' || user.permissions?.[module]?.view === true
+  const items = NAV_ITEMS.filter((item) => can(item.module))
+  const current = items.find((i) => (i.to === '/' ? location.pathname === '/' : location.pathname.startsWith(i.to)))
+
+  const signOut = () => {
+    logout()
+    queryClient.clear()
+    navigate('/login', { replace: true })
+  }
+
+  return (
+    <div className="min-h-screen">
+      <header className="sticky top-0 z-30 bg-brand text-white shadow-[0_2px_8px_rgba(16,24,40,.12)]">
+        <div className="flex h-16 items-center gap-5 px-[clamp(16px,3vw,32px)]">
+          <NavLink to="/" className="flex-none">
+            <Logo />
+          </NavLink>
+
+          <nav className="ml-3 hidden min-w-0 flex-1 items-center gap-0.5 overflow-x-auto xl:flex">
+            {items.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.to === '/'}
+                className={({ isActive }) =>
+                  cn(
+                    'h-9 rounded-lg px-3 text-sm leading-9 whitespace-nowrap transition-colors hover:bg-white/12',
+                    isActive ? 'bg-white/18 font-semibold text-white' : 'text-white/85',
+                  )
+                }
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+
+          <div className="min-w-0 flex-1 truncate text-sm font-semibold text-white/85 xl:hidden">
+            {current?.label}
+          </div>
+          <button
+            aria-label="Menú"
+            onClick={() => setMenuOpen((o) => !o)}
+            className="grid size-10 place-items-center rounded-[10px] border border-white/35 xl:hidden"
+          >
+            <Menu className="size-[18px]" />
+          </button>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              aria-label="Cuenta"
+              className="size-[38px] flex-none rounded-full border-2 border-white/35 bg-brand-soft text-[13px] font-bold text-brand-dark"
+            >
+              {initials(user.name)}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-[270px] rounded-[14px] p-0">
+              <DropdownMenuLabel className="flex flex-col gap-0.5 px-4 py-3.5 font-normal">
+                <span className="font-bold text-foreground">{user.name}</span>
+                <span className="text-[13px] break-all text-muted-foreground">{user.email}</span>
+                <span className="mt-1.5 self-start rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand-dark">
+                  {ROLE_LABELS[user.role]}
+                </span>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator className="m-0" />
+              {can('users') && (
+                <DropdownMenuItem className="gap-2.5 px-4 py-3" onClick={() => navigate('/users')}>
+                  <Users className="size-4" /> Usuarios y permisos
+                </DropdownMenuItem>
+              )}
+              {user.role === 'admin' && (
+                <DropdownMenuItem className="gap-2.5 px-4 py-3" onClick={() => navigate('/api-keys')}>
+                  <KeyRound className="size-4" /> API Keys
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuSeparator className="m-0" />
+              <DropdownMenuItem variant="destructive" className="gap-2.5 px-4 py-3" onClick={signOut}>
+                <LogOut className="size-4" /> Cerrar sesión
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+
+        {menuOpen && (
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-1 border-t border-white/15 px-[clamp(12px,3vw,28px)] pt-2 pb-4 xl:hidden">
+            {items.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.to === '/'}
+                onClick={() => setMenuOpen(false)}
+                className={({ isActive }) =>
+                  cn(
+                    'flex min-h-12 items-center gap-3 rounded-[10px] px-2.5 py-2 text-[15px]',
+                    isActive ? 'bg-white/18 font-semibold' : 'text-white/90',
+                  )
+                }
+              >
+                <span className={cn('grid size-8 flex-none place-items-center rounded-lg', item.iconClass)}>
+                  <item.icon className="size-4" />
+                </span>
+                {item.label}
+              </NavLink>
+            ))}
+          </div>
+        )}
+      </header>
+
+      <main className="mx-auto flex max-w-[1720px] flex-col gap-5 p-[clamp(16px,3vw,32px)]">
+        <Outlet />
+      </main>
+    </div>
+  )
+}

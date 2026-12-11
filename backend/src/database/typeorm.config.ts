@@ -1,0 +1,29 @@
+import { SnakeNamingStrategy } from 'typeorm-naming-strategies';
+import type { DataSourceOptions } from 'typeorm';
+import { ApiKey } from '../api-keys/api-key.entity.js';
+import { FieldHistory } from '../history/field-history.entity.js';
+import { Organization } from '../organizations/organization.entity.js';
+import { User } from '../users/user.entity.js';
+
+/** Agrega aquí cada entidad nueva. */
+export const ENTITIES = [Organization, User, ApiKey, FieldHistory];
+
+const migrationsGlob = `${import.meta.dirname.replace(/\\/g, '/')}/migrations/*.js`;
+
+/** Configuración compartida por la app y por el CLI de migraciones. */
+export function typeOrmOptions(
+  env: Record<string, string | undefined>,
+): DataSourceOptions {
+  return {
+    type: 'postgres',
+    // gen_random_uuid() viene incluido en Postgres 13+ (sin extensiones).
+    uuidExtension: 'pgcrypto',
+    url: env.DATABASE_URL,
+    ssl: env.DATABASE_SSL === 'true' ? { rejectUnauthorized: false } : false,
+    entities: ENTITIES,
+    migrations: [migrationsGlob],
+    namingStrategy: new SnakeNamingStrategy(),
+    // Nunca true: el esquema solo cambia con migraciones.
+    synchronize: false,
+  };
+}

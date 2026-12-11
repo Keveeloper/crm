@@ -1,0 +1,54 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { AuthenticationModule, type Duration } from '@nestjs/authentication';
+import { AuthorizationModule } from '@nestjs/authorization';
+import { ApiKeysModule } from './api-keys/api-keys.module.js';
+import { AuthModule } from './auth/auth.module.js';
+import './auth/auth.types.js';
+import { PermissionPolicy } from './common/permissions/permission.policy.js';
+import { typeOrmOptions } from './database/typeorm.config.js';
+import { HealthController } from './health/health.controller.js';
+import { HistoryModule } from './history/history.module.js';
+import { OrganizationsModule } from './organizations/organizations.module.js';
+import { UsersModule } from './users/users.module.js';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
+
+    // Las migraciones pendientes se aplican al arrancar (útil en Railway).
+    TypeOrmModule.forRootAsync({
+      useFactory: () => ({
+        ...typeOrmOptions(process.env),
+        migrationsRun: true,
+      }),
+    }),
+
+    // Autenticación: JWT para usuarios y API Keys para integraciones.
+    // Va ANTES de AuthorizationModule (orden de los guards globales).
+    AuthenticationModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        accessToken: {
+          key: config.getOrThrow<string>('JWT_SECRET'),
+          ttl: (config.get<string>('JWT_TTL') ?? '12h') as Duration,
+        },
+        refreshToken: false,
+      }),
+    }),
+    // Permisos: toda ruta debe declarar @RequirePermission, @AdminOnly, @Can.Anyone o @Public.
+    AuthorizationModule.forRoot({ policies: [PermissionPolicy] }),
+
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
+
+    OrganizationsModule,
+    UsersModule,
+    AuthModule,
+    ApiKeysModule,
+    HistoryModule,
+  ],
+  controllers: [HealthController],
+})
+export class AppModule {}

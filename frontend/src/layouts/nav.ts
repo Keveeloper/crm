@@ -1,0 +1,32 @@
+import {
+  Building2,
+  CircleHelp,
+  FileText,
+  LayoutGrid,
+  Package,
+  TrendingUp,
+  User,
+  UserPlus,
+  type LucideIcon,
+} from 'lucide-react'
+import type { AppModuleKey } from '@/types/api'
+
+export interface NavItem {
+  module: AppModuleKey
+  label: string
+  to: string
+  icon: LucideIcon
+  iconClass: string
+}
+
+/** Pestañas del header (las que el usuario puede ver). */
+export const NAV_ITEMS: NavItem[] = [
+  { module: 'dashboard', label: 'Inicio', to: '/', icon: LayoutGrid, iconClass: 'bg-[#E6EFF8] text-[#1F5C99]' },
+  { module: 'leads', label: 'Candidatos', to: '/leads', icon: UserPlus, iconClass: 'bg-[#E6F7F5] text-[#0E9384]' },
+  { module: 'accounts', label: 'Cuentas', to: '/accounts', icon: Building2, iconClass: 'bg-[#E6EFF8] text-[#1F5C99]' },
+  { module: 'contacts', label: 'Contactos', to: '/contacts', icon: User, iconClass: 'bg-[#F4EEFF] text-[#7A3EE8]' },
+  { module: 'opportunities', label: 'Oportunidades', to: '/opportunities', icon: TrendingUp, iconClass: 'bg-[#FFF1E7] text-[#E0620B]' },
+  { module: 'quotes', label: 'Cotizaciones', to: '/quotes', icon: FileText, iconClass: 'bg-[#E8F4FD] text-[#1A7BC4]' },
+  { module: 'products', label: 'Productos', to: '/products', icon: Package, iconClass: 'bg-[#FCEEFB] text-[#C11FB0]' },
+  { module: 'cases', label: 'Casos', to: '/cases', icon: CircleHelp, iconClass: 'bg-[#FEEDEF] text-[#E11D48]' },
+]
