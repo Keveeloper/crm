@@ -23,3 +23,22 @@ export function isUniqueViolation(error: unknown): boolean {
     (error.driverError as { code?: string } | undefined)?.code === '23505'
   );
 }
+
+/** true si el error es por un registro referenciado por otro (llave foránea o RESTRICT). */
+export function isForeignKeyViolation(error: unknown): boolean {
+  const code =
+    error instanceof QueryFailedError
+      ? (error.driverError as { code?: string } | undefined)?.code
+      : undefined;
+  return code === '23503' || code === '23001';
+}
+
+/** Agrega al query el id y nombre del propietario (`owner`). */
+export function withOwner<T extends ObjectLiteral>(
+  qb: SelectQueryBuilder<T>,
+  alias: string,
+): SelectQueryBuilder<T> {
+  return qb
+    .leftJoin(`${alias}.owner`, 'owner')
+    .addSelect(['owner.id', 'owner.name']);
+}

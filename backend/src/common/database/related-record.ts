@@ -1,0 +1,69 @@
+import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { In, type EntityManager } from 'typeorm';
+import { Account } from '../../accounts/account.entity.js';
+import { Contact } from '../../contacts/contact.entity.js';
+import { Lead } from '../../leads/lead.entity.js';
+import { User } from '../../users/user.entity.js';
+
+/**
+ * Registros a los que se pueden ligar actividades y documentos.
+ * La clave es la misma del módulo de permisos.
+ */
+export const RELATED_TYPES = ['leads', 'accounts', 'contacts'] as const;
+export type RelatedType = (typeof RELATED_TYPES)[number];
+
+const ENTITY_BY_TYPE = { leads: Lead, accounts: Account, contacts: Contact };
+
+/** 404 si el registro no existe en la organización. */
+export async function assertRelatedExists(
+  manager: EntityManager,
+  type: RelatedType,
+  id: string,
+  organizationId: string,
+) {
+  const exists = await manager.existsBy(ENTITY_BY_TYPE[type], {
+    id,
+    organizationId,
+  });
+  if (!exists) throw new NotFoundException('El registro relacionado no existe');
+}
+
+/** Nombres de los registros relacionados, para mostrar "Tarea de: Transportes Valle". */
+export async function findRelatedNames(
+  manager: EntityManager,
+  items: { relatedType: RelatedType; relatedId: string }[],
+): Promise<Map<string, string>> {
+  const names = new Map<string, string>();
+  for (const type of RELATED_TYPES) {
+    const ids = [
+      ...new Set(
+        items.filter((i) => i.relatedType === type).map((i) => i.relatedId),
+      ),
+    ];
+    if (!ids.length) continue;
+    const rows = await manager.find(ENTITY_BY_TYPE[type], {
+      select: { id: true, name: true },
+      where: { id: In(ids) },
+    });
+    for (const row of rows) names.set(row.id, row.name);
+  }
+  return names;
+}
+
+/** 400 si el usuario (ej. el propietario elegido) no es un usuario activo de la organización. */
+export async function assertActiveUser(
+  manager: EntityManager,
+  userId: string | null | undefined,
+  organizationId: string,
+) {
+  if (!userId) return;
+  const exists = await manager.existsBy(User, {
+    id: userId,
+    organizationId,
+    isActive: true,
+  });
+  if (!exists)
+    throw new BadRequestException(
+      'El usuario asignado no existe o está inactivo',
+    );
+}

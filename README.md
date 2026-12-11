@@ -43,6 +43,11 @@ src/
   api-keys/       llaves de integración (cada una con su usuario de integración)
   organizations/  la empresa (multi-tenant)
   history/        historial de cambios por campo (lista relacionada "Historial")
+  leads/          candidatos: deduplicación, upsert por id externo, conversión
+  accounts/       cuentas (empresas)
+  contacts/       contactos de cada cuenta
+  activities/     tareas, llamadas, reuniones y notas de cualquier registro
+  documents/      enlaces de Drive + checklist de documentos obligatorios
   common/         AuditedEntity, permisos, paginación, helpers
   database/       configuración de TypeORM y migraciones
 ```
@@ -64,6 +69,29 @@ npm run migration:run                                                    # (tamb
 2. Desde el SaaS: `Authorization: Bearer crm_<id>_<secreto>` en cada petición a `/api/v1/...`.
 3. Todo lo que cree la integración queda a nombre de su usuario de integración en el historial.
 
+### Crear o actualizar un prospecto desde el SaaS
+
+```http
+PUT /api/v1/leads/by-external-id/{idDelProspectoEnElSaaS}
+Authorization: Bearer crm_<id>_<secreto>
+Content-Type: application/json
+
+{ "name": "Carlos Ruiz", "company": "Transportes Valle", "email": "cruiz@tvalle.co", "taxId": "900123456", "city": "Cali" }
+```
+
+Responde `{ "created": true|false, "lead": {...} }`. Se puede repetir sin crear duplicados:
+
+- Si ya existe un candidato con ese id externo, lo actualiza (si ya se convirtió, lo devuelve sin cambios).
+- Si hay un candidato abierto con el mismo NIT o correo (creado a mano), le asigna el id externo en vez de duplicarlo.
+- Si el NIT ya pertenece a una **cuenta**, responde **409** con `duplicates`: esa empresa ya es cliente.
+- Si no existe, lo crea con origen `saas`.
+
+### Conversión
+
+`POST /api/v1/leads/{id}/convert` crea la cuenta y el contacto principal, y mueve los documentos y actividades a la cuenta.
+Exige el RUT, la Cámara de Comercio y la cédula del representante legal **aprobados** (400 con `missingDocuments` si falta alguno; solo un administrador puede saltarse la revisión con `skipDocumentCheck`).
+Si la empresa ya existe como cuenta (mismo NIT o nombre), responde 409; para agregar el contacto a esa cuenta, se envía `existingAccountId`.
+
 ## Despliegue
 
 **Railway (backend + Postgres):** servicio con *Root Directory* `backend/` (usa el `Dockerfile`), más un Postgres.
@@ -75,7 +103,7 @@ Variable: `VITE_API_URL=https://<tu-backend>.up.railway.app`. El archivo `public
 ## Fases
 
 1. ✅ Base: auth, usuarios y permisos, API Keys, multi-tenant, auditoría e historial.
-2. Candidatos (API desde el SaaS + deduplicación), cuentas, contactos, actividades, documentos (URLs de Drive), conversión.
+2. ✅ Candidatos (API desde el SaaS + deduplicación), cuentas, contactos, actividades, documentos (URLs de Drive), conversión.
 3. Productos, oportunidades (kanban, tipo Nueva venta / Renovación), cotizaciones con PDF.
 4. Renovaciones automáticas desde el SaaS, webhooks.
 5. Informes personalizados, casos, dashboards, servidor MCP.

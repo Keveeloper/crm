@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { AuthenticationContext } from '@nestjs/authentication';
-import { Repository } from 'typeorm';
+import { EntityManager, Repository } from 'typeorm';
 import type {
   Paginated,
   PaginationQueryDto,
@@ -38,8 +38,9 @@ export class HistoryService {
   async recordCreated(
     entityType: string,
     record: { id: string; organizationId: string },
+    manager: EntityManager = this.repo.manager,
   ) {
-    await this.repo.insert({
+    await manager.insert(FieldHistory, {
       organizationId: record.organizationId,
       entityType,
       recordId: record.id,
@@ -56,6 +57,7 @@ export class HistoryService {
     entityType: string,
     before: { id: string; organizationId: string },
     changes: object,
+    manager: EntityManager = this.repo.manager,
   ) {
     const rows: Partial<FieldHistory>[] = [];
     for (const [field, newValue] of Object.entries(changes)) {
@@ -73,7 +75,7 @@ export class HistoryService {
         changedById: this.auth.user?.id ?? null,
       });
     }
-    if (rows.length) await this.repo.insert(rows);
+    if (rows.length) await manager.insert(FieldHistory, rows);
   }
 
   async list(

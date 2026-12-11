@@ -1,12 +1,27 @@
 import { SnakeNamingStrategy } from 'typeorm-naming-strategies';
 import type { DataSourceOptions } from 'typeorm';
+import { Account } from '../accounts/account.entity.js';
+import { Activity } from '../activities/activity.entity.js';
 import { ApiKey } from '../api-keys/api-key.entity.js';
+import { Contact } from '../contacts/contact.entity.js';
+import { CrmDocument } from '../documents/document.entity.js';
+import { Lead } from '../leads/lead.entity.js';
 import { FieldHistory } from '../history/field-history.entity.js';
 import { Organization } from '../organizations/organization.entity.js';
 import { User } from '../users/user.entity.js';
 
 /** Agrega aquí cada entidad nueva. */
-export const ENTITIES = [Organization, User, ApiKey, FieldHistory];
+export const ENTITIES = [
+  Organization,
+  User,
+  ApiKey,
+  FieldHistory,
+  Lead,
+  Account,
+  Contact,
+  Activity,
+  CrmDocument,
+];
 
 const migrationsGlob = `${import.meta.dirname.replace(/\\/g, '/')}/migrations/*.js`;
 

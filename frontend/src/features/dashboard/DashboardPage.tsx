@@ -1,18 +1,43 @@
 import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { CheckCircle2, Circle, Users } from 'lucide-react'
+import { Link } from 'react-router'
 import { PageHeader, Section } from '@/components/PageHeader'
-import { fmtDate } from '@/lib/format'
-import { useAuthStore } from '@/stores/auth.store'
+import { useActivityMutations, useMyActivities } from '@/features/activities/api'
+import { api } from '@/lib/api'
+import { fmtDate, fmtDateTime } from '@/lib/format'
+import { LEAD_STATUS_LABELS } from '@/lib/labels'
+import { cn } from '@/lib/utils'
+import { useAuthStore, useCan } from '@/stores/auth.store'
+import type { LeadStatus } from '@/types/api'
 
-/** Inicio. Los KPIs reales llegan con los módulos de la fase 2 y 3. */
+const OPEN_STATUSES: LeadStatus[] = ['new', 'contacted', 'following_up']
+const BAR_COLORS: Record<LeadStatus, string> = {
+  new: 'bg-brand',
+  contacted: 'bg-[#0E9384]',
+  following_up: 'bg-[#E0620B]',
+  unqualified: 'bg-[#98A2B3]',
+  converted: 'bg-success',
+}
+
 export function DashboardPage() {
   const user = useAuthStore((s) => s.user)!
   const organization = useAuthStore((s) => s.organization)
+  const canLeads = useCan('leads')
   const [today] = useState(() => new Date().toISOString())
+  const stats = useQuery({
+    queryKey: ['leads', 'stats'],
+    enabled: canLeads,
+    queryFn: async () => (await api.get<Partial<Record<LeadStatus, number>>>('/leads/stats')).data,
+  })
+  const s = stats.data ?? {}
+  const open = OPEN_STATUSES.reduce((sum, k) => sum + (s[k] ?? 0), 0)
+  const max = Math.max(1, ...Object.values(s).map(Number))
 
   const kpis = [
-    { label: 'Candidatos activos', value: '—', sub: 'Disponible en la fase 2' },
+    { label: 'Candidatos activos', value: canLeads ? String(open) : '—', sub: `${s.new ?? 0} nuevos sin contactar` },
+    { label: 'Candidatos convertidos', value: canLeads ? String(s.converted ?? 0) : '—', sub: 'Pasaron a cuenta' },
     { label: 'Oportunidades abiertas', value: '—', sub: 'Disponible en la fase 3' },
-    { label: 'Pipeline', value: '—', sub: 'Disponible en la fase 3' },
     { label: 'Ganado este mes', value: '—', sub: 'Disponible en la fase 3' },
   ]
 
@@ -35,13 +60,77 @@ export function DashboardPage() {
           </div>
         ))}
       </div>
-      <Section title="Primeros pasos">
-        <ol className="flex list-decimal flex-col gap-2 px-10 pb-5 text-[#374151]">
-          <li>Invita a tu equipo desde <b>Usuarios y permisos</b> (menú de tu avatar).</li>
-          <li>Crea una <b>API Key</b> para que el SaaS logístico envíe candidatos y renovaciones al CRM.</li>
-          <li>Revisa la documentación de la API en <code className="rounded bg-muted px-1">/api/docs</code> del backend.</li>
-        </ol>
-      </Section>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <MyTasks />
+        {canLeads && (
+          <Section title="Candidatos por estado">
+            <ul className="flex flex-col gap-3 px-5 pb-5">
+              {(Object.keys(LEAD_STATUS_LABELS) as LeadStatus[]).map((k) => (
+                <li key={k}>
+                  <Link to="/leads" className="block">
+                    <div className="mb-1 flex justify-between text-[13px]">
+                      <span className="font-medium">{LEAD_STATUS_LABELS[k]}</span>
+                      <span className="text-muted-foreground">{s[k] ?? 0}</span>
+                    </div>
+                    <div className="h-2 overflow-hidden rounded-full bg-[#F2F4F7]">
+                      <div className={cn('h-full rounded-full', BAR_COLORS[k])} style={{ width: `${((s[k] ?? 0) / max) * 100}%` }} />
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
+      </div>
     </>
+  )
+}
+
+/** Tareas abiertas y próximas reuniones asignadas a mí. */
+function MyTasks() {
+  const activities = useMyActivities()
+  const { update } = useActivityMutations()
+  const [now] = useState(() => Date.now())
+
+  return (
+    <Section title="Mis tareas y reuniones" aside={<span className="text-[13px] text-muted-foreground">{activities.data?.length ?? 0}</span>}>
+      {activities.data?.length === 0 && <p className="px-5 pb-5 text-muted-foreground">No tienes pendientes. 🎉</p>}
+      <ul>
+        {activities.data?.map((a) => {
+          const overdue = a.type === 'task' && a.dueAt && new Date(a.dueAt).getTime() < now
+          return (
+            <li key={a.id} className="flex gap-3 border-t border-[#F0F1F4] px-5 py-3">
+              {a.type === 'task' ? (
+                <button
+                  type="button"
+                  aria-label="Marcar como completada"
+                  onClick={() => update.mutate({ id: a.id, completed: !a.completedAt })}
+                  className="mt-0.5 flex-none text-brand"
+                >
+                  {a.completedAt ? <CheckCircle2 className="size-5 text-success" /> : <Circle className="size-5" />}
+                </button>
+              ) : (
+                <Users className="mt-0.5 size-5 flex-none text-muted-foreground" />
+              )}
+              <div className="min-w-0">
+                <div className="font-semibold">{a.subject}</div>
+                <div className={cn('text-xs text-muted-foreground', overdue && 'font-semibold text-destructive')}>
+                  {a.dueAt ? fmtDateTime(a.dueAt) : 'Sin fecha'}
+                  {overdue && ' · vencida'}
+                  {a.relatedName && (
+                    <>
+                      {' · '}
+                      <Link to={`/${a.relatedType}/${a.relatedId}`} className="font-semibold text-brand hover:underline">
+                        {a.relatedName}
+                      </Link>
+                    </>
+                  )}
+                </div>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+    </Section>
   )
 }

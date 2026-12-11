@@ -85,3 +85,101 @@ export interface LoginResponse {
   expiresIn: number
   user: User
 }
+
+// ---------- Fase 2: ventas ----------
+
+export type LeadStatus = 'new' | 'contacted' | 'following_up' | 'unqualified' | 'converted'
+export type LeadSource = 'web' | 'referral' | 'event' | 'call' | 'saas' | 'other'
+
+export interface Lead extends Audited {
+  name: string
+  company: string | null
+  title: string | null
+  email: string | null
+  phone: string | null
+  website: string | null
+  taxId: string | null
+  city: string | null
+  status: LeadStatus
+  source: LeadSource
+  description: string | null
+  driveFolderUrl: string | null
+  ownerId: string | null
+  owner?: UserRef | null
+  externalId: string | null
+  convertedAt: string | null
+  convertedAccount?: UserRef | null
+  convertedContact?: UserRef | null
+}
+
+export type AccountType = 'prospect' | 'customer' | 'partner'
+export type Industry = 'transport' | 'technology' | 'food' | 'health' | 'commerce' | 'other'
+
+export interface Account extends Audited {
+  name: string
+  type: AccountType
+  industry: Industry | null
+  taxId: string | null
+  website: string | null
+  phone: string | null
+  email: string | null
+  address: string | null
+  city: string | null
+  description: string | null
+  driveFolderUrl: string | null
+  ownerId: string | null
+  owner?: UserRef | null
+  externalId: string | null
+}
+
+export interface Contact extends Audited {
+  accountId: string
+  account?: UserRef
+  name: string
+  title: string | null
+  email: string | null
+  phone: string | null
+  isPrimary: boolean
+  description: string | null
+  externalId: string | null
+}
+
+export type RelatedType = 'leads' | 'accounts' | 'contacts'
+export type ActivityType = 'task' | 'call' | 'meeting' | 'note'
+
+export interface Activity extends Audited {
+  type: ActivityType
+  subject: string
+  description: string | null
+  dueAt: string | null
+  endAt: string | null
+  completedAt: string | null
+  relatedType: RelatedType
+  relatedId: string
+  relatedName?: string | null
+  assignedToId: string | null
+  assignedTo?: UserRef | null
+}
+
+export type DocumentType = 'rut' | 'chamber_of_commerce' | 'legal_rep_id' | 'contract' | 'other'
+export type DocumentStatus = 'pending' | 'approved' | 'rejected'
+
+export interface CrmDocument extends Audited {
+  parentType: 'leads' | 'accounts'
+  parentId: string
+  name: string
+  type: DocumentType
+  url: string
+  status: DocumentStatus
+}
+
+export interface DocumentsResponse {
+  documents: CrmDocument[]
+  checklist: { type: DocumentType; status: DocumentStatus | 'missing' }[]
+}
+
+/** Cuerpo del 409 por posibles duplicados. */
+export interface DuplicatesError {
+  message: string
+  duplicates: { leads?: Partial<Lead>[]; accounts?: Partial<Account>[] } | Partial<Account>[]
+}

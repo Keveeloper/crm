@@ -8,6 +8,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { Can } from '@nestjs/authorization';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { RequirePermission } from '../common/permissions/require-permission.decorator.js';
 import { CreateUserDto } from './dto/create-user.dto.js';
@@ -25,6 +26,13 @@ export class UsersController {
   @RequirePermission('users', 'view')
   findAll(@Query() query: ListUsersQueryDto) {
     return this.users.findAll(query);
+  }
+
+  /** Usuarios activos (id y nombre) para elegir propietario o responsable. Cualquier usuario. */
+  @Get('lookup')
+  @Can.Anyone()
+  lookup() {
+    return this.users.lookup();
   }
 
   @Get(':id')

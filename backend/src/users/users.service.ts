@@ -78,6 +78,18 @@ export class UsersService {
     return { data, total, page, limit };
   }
 
+  lookup() {
+    return this.repo.find({
+      select: { id: true, name: true },
+      where: {
+        organizationId: this.organizationId(),
+        isActive: true,
+        type: 'standard',
+      },
+      order: { name: 'ASC' },
+    });
+  }
+
   async findOne(id: string): Promise<User> {
     const user = await withAuditUsers(
       this.repo.createQueryBuilder('user'),

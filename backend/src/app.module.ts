@@ -4,13 +4,18 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthenticationModule, type Duration } from '@nestjs/authentication';
 import { AuthorizationModule } from '@nestjs/authorization';
+import { AccountsModule } from './accounts/accounts.module.js';
+import { ActivitiesModule } from './activities/activities.module.js';
 import { ApiKeysModule } from './api-keys/api-keys.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import './auth/auth.types.js';
 import { PermissionPolicy } from './common/permissions/permission.policy.js';
 import { typeOrmOptions } from './database/typeorm.config.js';
+import { ContactsModule } from './contacts/contacts.module.js';
+import { DocumentsModule } from './documents/documents.module.js';
 import { HealthController } from './health/health.controller.js';
 import { HistoryModule } from './history/history.module.js';
+import { LeadsModule } from './leads/leads.module.js';
 import { OrganizationsModule } from './organizations/organizations.module.js';
 import { UsersModule } from './users/users.module.js';
 
@@ -48,6 +53,12 @@ import { UsersModule } from './users/users.module.js';
     AuthModule,
     ApiKeysModule,
     HistoryModule,
+    // Fase 2: ventas
+    LeadsModule,
+    AccountsModule,
+    ContactsModule,
+    ActivitiesModule,
+    DocumentsModule,
   ],
   controllers: [HealthController],
 })
