@@ -9,7 +9,7 @@ import { fmtDate, fmtDateTime, fmtMoney } from '@/lib/format'
 import { LEAD_STATUS_LABELS } from '@/lib/labels'
 import { cn } from '@/lib/utils'
 import { useAuthStore, useCan } from '@/stores/auth.store'
-import type { LeadStatus, OpportunityStats } from '@/types/api'
+import type { CaseStats, LeadStatus, OpportunityStats } from '@/types/api'
 
 const OPEN_STATUSES: LeadStatus[] = ['new', 'contacted', 'following_up']
 const BAR_COLORS: Record<LeadStatus, string> = {
@@ -36,7 +36,14 @@ export function DashboardPage() {
     enabled: canOpportunities,
     queryFn: async () => (await api.get<OpportunityStats>('/opportunities/stats')).data,
   })
+  const canCases = useCan('cases')
+  const cases = useQuery({
+    queryKey: ['cases', 'stats'],
+    enabled: canCases,
+    queryFn: async () => (await api.get<CaseStats>('/cases/stats')).data,
+  })
   const o = opportunities.data
+  const c = cases.data
   const s = stats.data ?? {}
   const open = OPEN_STATUSES.reduce((sum, k) => sum + (s[k] ?? 0), 0)
   const max = Math.max(1, ...Object.values(s).map(Number))
@@ -46,6 +53,9 @@ export function DashboardPage() {
     { label: 'Candidatos convertidos', value: canLeads ? String(s.converted ?? 0) : '—', sub: 'Pasaron a cuenta' },
     { label: 'Oportunidades abiertas', value: o ? String(o.openCount) : '—', sub: o ? `${fmtMoney(o.openAmount)} en juego` : '' },
     { label: 'Ganado este mes', value: o ? fmtMoney(o.wonAmount) : '—', sub: o ? `${o.wonCount} ventas · ${fmtMoney(o.wonRenewalAmount)} en renovaciones` : '' },
+    ...(canCases
+      ? [{ label: 'Casos abiertos', value: c ? String(c.open) : '—', sub: c ? `${c.urgent} urgentes · ${c.unassigned} sin asignar` : '' }]
+      : []),
   ]
 
   return (

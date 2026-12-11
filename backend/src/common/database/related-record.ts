@@ -1,6 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { In, type EntityManager } from 'typeorm';
 import { Account } from '../../accounts/account.entity.js';
+import { SupportCase } from '../../cases/case.entity.js';
 import { Contact } from '../../contacts/contact.entity.js';
 import { Lead } from '../../leads/lead.entity.js';
 import { Opportunity } from '../../opportunities/opportunity.entity.js';
@@ -15,6 +16,7 @@ export const RELATED_TYPES = [
   'accounts',
   'contacts',
   'opportunities',
+  'cases',
 ] as const;
 export type RelatedType = (typeof RELATED_TYPES)[number];
 
@@ -23,6 +25,7 @@ const ENTITY_BY_TYPE = {
   accounts: Account,
   contacts: Contact,
   opportunities: Opportunity,
+  cases: SupportCase,
 };
 
 /** 404 si el registro no existe en la organización. */
@@ -52,6 +55,14 @@ export async function findRelatedNames(
       ),
     ];
     if (!ids.length) continue;
+    if (type === 'cases') {
+      const cases = await manager.find(SupportCase, {
+        select: { id: true, number: true, subject: true },
+        where: { id: In(ids) },
+      });
+      for (const c of cases) names.set(c.id, `${c.number} · ${c.subject}`);
+      continue;
+    }
     const rows = await manager.find(ENTITY_BY_TYPE[type], {
       select: { id: true, name: true },
       where: { id: In(ids) },
@@ -59,6 +70,25 @@ export async function findRelatedNames(
     for (const row of rows) names.set(row.id, row.name);
   }
   return names;
+}
+
+/** 400 si el contacto no es de la cuenta. */
+export async function assertContactOfAccount(
+  manager: EntityManager,
+  contactId: string | null | undefined,
+  accountId: string | null | undefined,
+  organizationId: string,
+) {
+  if (!contactId) return;
+  const exists =
+    !!accountId &&
+    (await manager.existsBy(Contact, {
+      id: contactId,
+      accountId,
+      organizationId,
+    }));
+  if (!exists)
+    throw new BadRequestException('El contacto no pertenece a la cuenta');
 }
 
 /** 400 si el usuario (ej. el propietario elegido) no es un usuario activo de la organización. */

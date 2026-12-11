@@ -45,7 +45,11 @@ const SALES_MODULES: AppModuleKey[] = [
   'opportunities',
   'quotes',
 ];
-const INTEGRATION_MODULES: AppModuleKey[] = [...SALES_MODULES, 'products'];
+const INTEGRATION_MODULES: AppModuleKey[] = [
+  ...SALES_MODULES,
+  'products',
+  'cases',
+];
 
 /** Permisos iniciales de cada rol. `custom` parte de solo lectura y se ajusta a mano. */
 export function permissionsForRole(role: Role): Permissions {

@@ -7,6 +7,7 @@ import {
   type Relation,
 } from 'typeorm';
 import { AuditedEntity } from '../common/entities/audited.entity.js';
+import type { PriceBook } from '../pricebooks/price-book.entity.js';
 import type { User } from '../users/user.entity.js';
 
 export const ACCOUNT_TYPES = ['prospect', 'customer', 'partner'] as const;
@@ -71,6 +72,14 @@ export class Account extends AuditedEntity {
   @ManyToOne('User', { nullable: true, onDelete: 'SET NULL' })
   @JoinColumn({ name: 'owner_id' })
   owner?: Relation<User> | null;
+
+  /** Precios especiales que se aplican a sus cotizaciones. */
+  @Column({ type: 'uuid', nullable: true })
+  priceBookId: string | null;
+
+  @ManyToOne('PriceBook', { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'price_book_id' })
+  priceBook?: Relation<PriceBook> | null;
 
   /** Id de la empresa en el sistema externo (ej. id del cliente en el SaaS). */
   @Column({ type: 'varchar', length: 100, nullable: true })

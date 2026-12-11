@@ -9,6 +9,7 @@ import { formValuesOf } from '@/components/records/fields'
 import { RecordFormDialog } from '@/components/records/RecordFormDialog'
 import { Button } from '@/components/ui/button'
 import { ActivitiesPanel } from '@/features/activities/ActivitiesPanel'
+import { RelatedCases } from '@/features/cases/RelatedCases'
 import { CONTACT_SECTIONS, contactsApi } from '@/features/contacts/config'
 import { DocumentsPanel } from '@/features/documents/DocumentsPanel'
 import { AccountOpportunities } from '@/features/opportunities/AccountOpportunities'
@@ -105,6 +106,7 @@ export function AccountDetailPage() {
             </Section>
           )}
           <AccountOpportunities account={a} />
+          <RelatedCases account={a} />
         </div>
         <div className="flex flex-col gap-5">
           <DocumentsPanel parentType="accounts" parentId={a.id} canEdit={canEdit} driveFolderUrl={a.driveFolderUrl} />
@@ -120,6 +122,7 @@ export function AccountDetailPage() {
           title="Editar cuenta"
           sections={ACCOUNT_SECTIONS}
           initialValues={formValuesOf(ACCOUNT_SECTIONS, a as unknown as Record<string, unknown>)}
+          initialLabels={{ priceBookId: a.priceBook?.name }}
           onSubmit={async (values) => {
             await update.mutateAsync(values)
             toast.success('Cambios guardados')
@@ -146,7 +149,7 @@ export function AccountDetailPage() {
         open={deleting}
         onOpenChange={setDeleting}
         title="Eliminar cuenta"
-        description={`Se eliminará "${a.name}" con sus actividades y documentos. Si tiene contactos u oportunidades, primero hay que eliminarlos o moverlos. No se puede deshacer.`}
+        description={`Se eliminará "${a.name}" con sus actividades y documentos. Si tiene contactos, oportunidades o casos, primero hay que eliminarlos o moverlos. No se puede deshacer.`}
         pending={remove.isPending}
         onConfirm={() =>
           remove.mutate(a.id, {

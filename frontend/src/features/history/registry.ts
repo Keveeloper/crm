@@ -1,7 +1,9 @@
 import { ACCOUNT_FIELD_LABELS, formatAccountHistory } from '@/features/accounts/config'
+import { CASE_FIELD_LABELS, formatCaseHistory } from '@/features/cases/config'
 import { CONTACT_FIELD_LABELS, formatContactHistory } from '@/features/contacts/config'
 import { LEAD_FIELD_LABELS, formatLeadHistory } from '@/features/leads/config'
 import { OPPORTUNITY_FIELD_LABELS, formatOpportunityHistory } from '@/features/opportunities/config'
+import { PRICE_BOOK_FIELD_LABELS, formatPriceBookHistory } from '@/features/pricebooks/config'
 import { PRODUCT_FIELD_LABELS, formatProductHistory } from '@/features/products/config'
 import { QUOTE_FIELD_LABELS, formatQuoteHistory } from '@/features/quotes/config'
 import { USER_FIELD_LABELS, formatUserHistory } from '@/features/users/config'
@@ -9,6 +11,10 @@ import { ROLE_LABELS } from '@/lib/format'
 import {
   ACCOUNT_TYPE_LABELS,
   BILLING_PERIOD_LABELS,
+  CASE_ORIGIN_LABELS,
+  CASE_PRIORITY_LABELS,
+  CASE_STATUS_LABELS,
+  CASE_TYPE_LABELS,
   INDUSTRY_LABELS,
   LEAD_SOURCE_LABELS,
   LEAD_STATUS_LABELS,
@@ -63,6 +69,14 @@ const REGISTRY: Partial<Record<AppModuleKey, HistoryConfig>> = {
     fields: PRODUCT_FIELD_LABELS,
     format: formatProductHistory,
     values: [PRODUCT_FAMILY_LABELS, BILLING_PERIOD_LABELS],
+  },
+  pricebooks: { label: 'Lista de precios', fields: PRICE_BOOK_FIELD_LABELS, format: formatPriceBookHistory, values: [] },
+  cases: {
+    label: 'Caso',
+    fields: CASE_FIELD_LABELS,
+    format: formatCaseHistory,
+    values: [CASE_STATUS_LABELS, CASE_PRIORITY_LABELS, CASE_TYPE_LABELS, CASE_ORIGIN_LABELS],
+    nameKey: 'number',
   },
   users: { label: 'Usuario', fields: USER_FIELD_LABELS, format: formatUserHistory, values: [ROLE_LABELS] },
 }

@@ -79,6 +79,16 @@ export function useAccountOptions(search: string) {
   })
 }
 
+/** Listas de precios activas para selectores. */
+export function usePriceBookOptions(enabled = true) {
+  return useQuery({
+    queryKey: ['pricebooks', 'list', 'options'],
+    enabled,
+    queryFn: async () =>
+      (await api.get<Paginated<{ id: string; name: string }>>('/pricebooks', { params: { activeOnly: true, limit: 100 } })).data.data,
+  })
+}
+
 /** Contactos de una cuenta para selectores. */
 export function useContactOptions(accountId: string | null | undefined) {
   return useQuery({

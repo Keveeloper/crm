@@ -10,6 +10,7 @@ import { ApiKeysModule } from './api-keys/api-keys.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import './auth/auth.types.js';
 import { PermissionPolicy } from './common/permissions/permission.policy.js';
+import { CasesModule } from './cases/cases.module.js';
 import { typeOrmOptions } from './database/typeorm.config.js';
 import { ContactsModule } from './contacts/contacts.module.js';
 import { DocumentsModule } from './documents/documents.module.js';
@@ -18,6 +19,7 @@ import { HistoryModule } from './history/history.module.js';
 import { LeadsModule } from './leads/leads.module.js';
 import { OpportunitiesModule } from './opportunities/opportunities.module.js';
 import { OrganizationsModule } from './organizations/organizations.module.js';
+import { PriceBooksModule } from './pricebooks/price-books.module.js';
 import { ProductsModule } from './products/products.module.js';
 import { QuotesModule } from './quotes/quotes.module.js';
 import { UsersModule } from './users/users.module.js';
@@ -64,8 +66,11 @@ import { UsersModule } from './users/users.module.js';
     DocumentsModule,
     // Fase 3: oportunidades y cotizaciones
     ProductsModule,
+    PriceBooksModule,
     OpportunitiesModule,
     QuotesModule,
+    // Servicio al cliente
+    CasesModule,
   ],
   controllers: [HealthController],
 })

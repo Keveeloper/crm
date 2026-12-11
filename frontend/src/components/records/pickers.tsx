@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { useAccountOptions, useContactOptions, useUserOptions } from '@/lib/crud'
+import { useAccountOptions, useContactOptions, usePriceBookOptions, useUserOptions } from '@/lib/crud'
 import { cn } from '@/lib/utils'
+import { useCan } from '@/stores/auth.store'
 
 const NONE = '__none__'
 
@@ -31,6 +32,41 @@ export function UserPicker({
         {users.data?.map((u) => (
           <SelectItem key={u.id} value={u.id}>
             {u.name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
+/** Selector de lista de precios. La elegida sale aunque ya esté inactiva. */
+export function PriceBookPicker({
+  id,
+  value,
+  valueLabel,
+  onChange,
+  disabled,
+}: {
+  id?: string
+  value: string | null | undefined
+  valueLabel?: string | null
+  onChange: (value: string | null) => void
+  disabled?: boolean
+}) {
+  const canView = useCan('pricebooks', 'view')
+  const priceBooks = usePriceBookOptions(canView)
+  const options = priceBooks.data ?? []
+  return (
+    <Select value={value || NONE} onValueChange={(v) => onChange(v === NONE ? null : v)} disabled={disabled || !canView}>
+      <SelectTrigger id={id} className="w-full">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={NONE}>Precios base</SelectItem>
+        {value && !options.some((p) => p.id === value) && <SelectItem value={value}>{valueLabel ?? 'Lista actual'}</SelectItem>}
+        {options.map((p) => (
+          <SelectItem key={p.id} value={p.id}>
+            {p.name}
           </SelectItem>
         ))}
       </SelectContent>

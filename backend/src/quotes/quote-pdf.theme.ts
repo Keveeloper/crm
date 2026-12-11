@@ -1,36 +1,39 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-/** Colores del diseño de la cotización. */
+/** Los mismos colores de la interfaz (frontend/src/index.css). */
 export const COLOR = {
-  blue: '#27568E',
-  navy: '#0F2542',
-  sky: '#7CC3DC',
-  green: '#3A8250',
-  greenBar: '#419156',
-  mint: '#8FD3A0',
-  greenSoft: '#E1F2E6',
-  blueSoft: '#DCE8F6',
-  blueDark: '#1D4270',
-  heroText: '#C9D6E8',
-  text: '#16233A',
-  body: '#4A5568',
-  muted: '#7B8798',
-  border: '#D8DEE8',
-  panel: '#F1F3F8',
+  brand: '#1F5C99',
+  brandSoft: '#E6EFF8',
+  primary: '#178A46',
+  success: '#067647',
+  successSoft: '#E7F6EE',
+  background: '#F0F4F8',
+  card: '#FFFFFF',
+  muted: '#F9FAFB',
+  secondary: '#F2F4F7',
+  border: '#E6E8EC',
+  text: '#111827',
+  body: '#344054',
+  mutedText: '#6B7280',
   white: '#FFFFFF',
 } as const;
 
-const font = (file: string) =>
-  readFileSync(fileURLToPath(import.meta.resolve(`@fontsource/${file}`)));
+const font = (weight: number) =>
+  readFileSync(
+    fileURLToPath(
+      import.meta.resolve(
+        `@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-${weight}-normal.woff`,
+      ),
+    ),
+  );
 
-/** Fuentes del diseño: Archivo para títulos y Figtree para el texto. */
+/** La misma fuente de la interfaz. */
 const FONTS = {
-  title: font('archivo/files/archivo-latin-600-normal.woff'),
-  titleBold: font('archivo/files/archivo-latin-800-normal.woff'),
-  body: font('figtree/files/figtree-latin-400-normal.woff'),
-  medium: font('figtree/files/figtree-latin-500-normal.woff'),
-  bold: font('figtree/files/figtree-latin-700-normal.woff'),
+  body: font(400),
+  medium: font(500),
+  bold: font(700),
+  heavy: font(800),
 };
 
 export type FontName = keyof typeof FONTS;

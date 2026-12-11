@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { errorMessage } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { AccountPicker, ContactPicker, UserPicker } from './pickers'
+import { AccountPicker, ContactPicker, PriceBookPicker, UserPicker } from './pickers'
 import type { FieldDef, FieldSection } from './fields'
 
 type Values = Record<string, unknown>
@@ -170,6 +170,21 @@ export function RecordFormDialog({
             name={field.key}
             render={({ field: f }) => (
               <ContactPicker id={id} accountId={accountId} value={f.value as string | null} onChange={f.onChange} />
+            )}
+          />
+        )
+      case 'pricebook':
+        return (
+          <Controller
+            control={form.control}
+            name={field.key}
+            render={({ field: f }) => (
+              <PriceBookPicker
+                id={id}
+                value={f.value as string | null}
+                valueLabel={initialLabels[field.key]}
+                onChange={(v) => f.onChange(v ?? '')}
+              />
             )}
           />
         )

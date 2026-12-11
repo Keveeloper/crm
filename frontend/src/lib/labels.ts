@@ -2,6 +2,10 @@ import type {
   AccountType,
   ActivityType,
   BillingPeriod,
+  CaseOrigin,
+  CasePriority,
+  CaseStatus,
+  CaseType,
   DocumentStatus,
   DocumentType,
   Industry,
@@ -100,9 +104,38 @@ export const QUOTE_STATUS_LABELS: Record<QuoteStatus, string> = {
   rejected: 'Rechazada',
 }
 
+export const CASE_STATUS_LABELS: Record<CaseStatus, string> = {
+  new: 'Nuevo',
+  in_progress: 'En proceso',
+  waiting: 'Esperando al cliente',
+  closed: 'Cerrado',
+}
+
+export const CASE_PRIORITY_LABELS: Record<CasePriority, string> = {
+  low: 'Baja',
+  medium: 'Media',
+  high: 'Alta',
+  urgent: 'Urgente',
+}
+
+export const CASE_TYPE_LABELS: Record<CaseType, string> = {
+  question: 'Pregunta',
+  problem: 'Falla',
+  request: 'Solicitud',
+  billing: 'Facturación',
+}
+
+export const CASE_ORIGIN_LABELS: Record<CaseOrigin, string> = {
+  phone: 'Teléfono',
+  whatsapp: 'WhatsApp',
+  email: 'Correo',
+  web: 'Web',
+  saas: 'SaaS logístico',
+}
+
 /** Color del tag según el estado (como en la demo). */
 export function statusColor(value: string): 'blue' | 'green' | 'orange' | 'gray' | 'red' {
-  if (['converted', 'customer', 'approved', 'won', 'accepted'].includes(value)) return 'green'
+  if (['converted', 'customer', 'approved', 'won', 'accepted', 'closed'].includes(value)) return 'green'
   if (['new', 'prospect', 'pending', 'qualify', 'draft'].includes(value)) return 'blue'
   if (['unqualified', 'missing'].includes(value)) return 'gray'
   if (['rejected', 'lost'].includes(value)) return 'red'

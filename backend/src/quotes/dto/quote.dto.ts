@@ -77,6 +77,11 @@ export class QuoteItemDto {
 }
 
 class QuoteFieldsDto {
+  /** Por defecto la de la cuenta (null: precios base). Cambiarla no modifica las líneas ya guardadas. */
+  @IsOptional()
+  @IsUUID()
+  priceBookId?: string | null;
+
   @IsOptional()
   @IsDateOnly()
   validUntil?: string | null;

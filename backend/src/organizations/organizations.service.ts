@@ -5,6 +5,11 @@ import { EntityManager, Repository } from 'typeorm';
 import { UpdateOrganizationDto } from './dto/update-organization.dto.js';
 import { Organization } from './organization.entity.js';
 
+const SEQUENCES = {
+  quote: { column: 'lastQuoteNumber', prefix: 'COT' },
+  case: { column: 'lastCaseNumber', prefix: 'CAS' },
+} as const;
+
 @Injectable()
 export class OrganizationsService {
   constructor(
@@ -45,16 +50,17 @@ export class OrganizationsService {
   }
 
   /**
-   * Siguiente número de cotización (COT-0001). El incremento bloquea la fila de la
-   * organización hasta que termine la transacción: dos cotizaciones nunca quedan con el mismo número.
+   * Siguiente número de cotización (COT-0001) o de caso (CAS-0001). El incremento bloquea la fila
+   * de la organización hasta que termine la transacción: nunca se repite un número.
    */
-  async nextQuoteNumber(manager: EntityManager) {
+  async nextNumber(manager: EntityManager, kind: keyof typeof SEQUENCES) {
     const id = this.auth.requireUser().organizationId;
-    await manager.increment(Organization, { id }, 'lastQuoteNumber', 1);
-    const { lastQuoteNumber } = await manager.findOneOrFail(Organization, {
-      select: { id: true, lastQuoteNumber: true },
+    const { column, prefix } = SEQUENCES[kind];
+    await manager.increment(Organization, { id }, column, 1);
+    const organization = await manager.findOneOrFail(Organization, {
+      select: { id: true, [column]: true },
       where: { id },
     });
-    return `COT-${String(lastQuoteNumber).padStart(4, '0')}`;
+    return `${prefix}-${String(organization[column]).padStart(4, '0')}`;
   }
 }

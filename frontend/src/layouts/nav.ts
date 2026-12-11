@@ -4,6 +4,7 @@ import {
   FileText,
   LayoutGrid,
   Package,
+  Tags,
   TrendingUp,
   User,
   UserPlus,
@@ -28,5 +29,6 @@ export const NAV_ITEMS: NavItem[] = [
   { module: 'opportunities', label: 'Oportunidades', to: '/opportunities', icon: TrendingUp, iconClass: 'bg-[#FFF1E7] text-[#E0620B]' },
   { module: 'quotes', label: 'Cotizaciones', to: '/quotes', icon: FileText, iconClass: 'bg-[#E8F4FD] text-[#1A7BC4]' },
   { module: 'products', label: 'Productos', to: '/products', icon: Package, iconClass: 'bg-[#FCEEFB] text-[#C11FB0]' },
+  { module: 'pricebooks', label: 'Precios', to: '/pricebooks', icon: Tags, iconClass: 'bg-[#E7F6EE] text-[#067647]' },
   { module: 'cases', label: 'Casos', to: '/cases', icon: CircleHelp, iconClass: 'bg-[#FEEDEF] text-[#E11D48]' },
 ]

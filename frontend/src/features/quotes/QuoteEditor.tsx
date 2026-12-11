@@ -1,17 +1,20 @@
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { FormField } from '@/components/FormField'
 import { Section } from '@/components/PageHeader'
+import { PriceBookPicker } from '@/components/records/pickers'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { priceBooksApi } from '@/features/pricebooks/config'
 import { productsApi } from '@/features/products/config'
-import { errorMessage } from '@/lib/api'
+import { api, errorMessage } from '@/lib/api'
 import { fmtMoney } from '@/lib/format'
 import { BILLING_PERIOD_LABELS, optionsOf } from '@/lib/labels'
 import { useCan } from '@/stores/auth.store'
-import type { BillingPeriod, Quote, QuoteItem } from '@/types/api'
+import type { BillingPeriod, PriceBook, Product, Quote, QuoteItem } from '@/types/api'
 import { quotesApi } from './api'
 import { QuoteTotals } from './QuoteTotals'
 import { lineNet, totalsOf } from './totals'
@@ -52,11 +55,20 @@ const toNumbers = (line: DraftLine) => ({
   taxRate: Number(line.taxRate) || 0,
 })
 
+/** Precio del producto en la lista; si no está, el base. */
+const priceOf = (product: Product, priceBook: PriceBook | null | undefined) =>
+  priceBook?.entries?.find((e) => e.productId === product.id)?.price ?? product.price
+
 /** Edición de una cotización en borrador: líneas, vigencia y notas. */
 export function QuoteEditor({ quote, onDirty }: { quote: Quote; onDirty: (dirty: boolean) => void }) {
   const update = quotesApi.useUpdate(quote.id)
   const canViewProducts = useCan('products', 'view')
   const products = productsApi.useList({ activeOnly: true, limit: 100 })
+  const canViewPriceBooks = useCan('pricebooks', 'view')
+  const queryClient = useQueryClient()
+  const [priceBookId, setPriceBookId] = useState(quote.priceBookId)
+  const priceBook = priceBooksApi.useOne(canViewPriceBooks ? (priceBookId ?? undefined) : undefined)
+  const pricesReady = !priceBookId || !canViewPriceBooks || !!priceBook.data
   const [lines, setLines] = useState(() => (quote.items ?? []).map(toDraft))
   const [validUntil, setValidUntil] = useState(quote.validUntil ?? '')
   const [notes, setNotes] = useState(quote.notes ?? '')
@@ -85,10 +97,33 @@ export function QuoteEditor({ quote, onDirty }: { quote: Quote; onDirty: (dirty:
       productId: product.id,
       name: product.name,
       description: product.description,
-      unitPrice: String(product.price),
+      unitPrice: String(priceOf(product, priceBookId ? priceBook.data : null)),
       billingPeriod: product.billingPeriod,
       taxRate: String(product.taxRate),
     })
+  }
+
+  /** Cambia la lista y pone sus precios en las líneas que tienen producto. */
+  const changePriceBook = async (id: string | null) => {
+    try {
+      const next = id
+        ? await queryClient.fetchQuery({
+            queryKey: ['pricebooks', id],
+            queryFn: async () => (await api.get<PriceBook>(`/pricebooks/${id}`)).data,
+          })
+        : null
+      setPriceBookId(id)
+      setLines((all) =>
+        all.map((line) => {
+          const product = products.data?.data.find((p) => p.id === line.productId)
+          return product ? { ...line, unitPrice: String(priceOf(product, next)) } : line
+        }),
+      )
+      touch()
+      if (lines.some((l) => l.productId)) toast.info('Se actualizaron los precios de las líneas')
+    } catch (e) {
+      toast.error(errorMessage(e))
+    }
   }
 
   const numbers = lines.map(toNumbers)
@@ -97,6 +132,7 @@ export function QuoteEditor({ quote, onDirty }: { quote: Quote; onDirty: (dirty:
   const save = () =>
     update.mutate(
       {
+        priceBookId,
         validUntil: validUntil || null,
         notes: notes.trim() || null,
         items: lines.map((l, i) => ({
@@ -128,6 +164,25 @@ export function QuoteEditor({ quote, onDirty }: { quote: Quote; onDirty: (dirty:
           </Button>
         }
       >
+        {canViewPriceBooks ? (
+          <div className="max-w-80 px-5 pb-4">
+            <FormField label="Lista de precios" htmlFor="price-book">
+              <PriceBookPicker
+                id="price-book"
+                value={priceBookId}
+                valueLabel={quote.priceBook?.name}
+                onChange={changePriceBook}
+                disabled={products.isPending}
+              />
+            </FormField>
+          </div>
+        ) : (
+          quote.priceBook && (
+            <p className="px-5 pb-4 text-[13px] text-warning">
+              Esta cotización usa la lista “{quote.priceBook.name}”, que no puedes ver: revisa los precios de los productos que agregues.
+            </p>
+          )
+        )}
         {lines.length === 0 && <p className="px-5 pb-5 text-muted-foreground">Agrega el primer producto o servicio.</p>}
         <ul>
           {lines.map((line, i) => {
@@ -150,7 +205,7 @@ export function QuoteEditor({ quote, onDirty }: { quote: Quote; onDirty: (dirty:
               <li key={line.key} className="flex flex-col gap-3 border-t border-[#F0F1F4] px-5 py-4">
                 <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto]">
                   <FormField label="Producto" htmlFor={`product-${line.key}`}>
-                    <Select value={known ? line.productId! : FREE} disabled={!canViewProducts} onValueChange={(v) => pickProduct(line.key, v)}>
+                    <Select value={known ? line.productId! : FREE} disabled={!canViewProducts || !pricesReady} onValueChange={(v) => pickProduct(line.key, v)}>
                       <SelectTrigger id={`product-${line.key}`} className="w-full">
                         <SelectValue />
                       </SelectTrigger>

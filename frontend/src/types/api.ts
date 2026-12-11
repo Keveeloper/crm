@@ -138,6 +138,9 @@ export interface Account extends Audited {
   driveFolderUrl: string | null
   ownerId: string | null
   owner?: UserRef | null
+  priceBookId: string | null
+  /** Solo en el detalle. */
+  priceBook?: UserRef | null
   externalId: string | null
 }
 
@@ -153,7 +156,7 @@ export interface Contact extends Audited {
   externalId: string | null
 }
 
-export type RelatedType = 'leads' | 'accounts' | 'contacts' | 'opportunities'
+export type RelatedType = 'leads' | 'accounts' | 'contacts' | 'opportunities' | 'cases'
 export type ActivityType = 'task' | 'call' | 'meeting' | 'note'
 
 export interface Activity extends Audited {
@@ -294,6 +297,8 @@ export interface Quote extends Audited {
   opportunityId: string
   opportunity?: UserRef & { account?: UserRef; contact?: UserRef | null }
   status: QuoteStatus
+  priceBookId: string | null
+  priceBook?: UserRef | null
   validUntil: string | null
   notes: string | null
   subtotal: number
@@ -302,4 +307,46 @@ export interface Quote extends Audited {
   total: number
   /** Solo en el detalle. */
   items?: QuoteItem[]
+}
+
+export interface PriceBook extends Audited {
+  name: string
+  description: string | null
+  isActive: boolean
+  /** Solo en el listado. */
+  productCount?: number
+  /** Solo en el detalle. */
+  entries?: { id: string; productId: string; price: number; product: { id: string; name: string; price: number } }[]
+}
+
+// ---------- Servicio al cliente ----------
+
+export type CaseStatus = 'new' | 'in_progress' | 'waiting' | 'closed'
+export type CasePriority = 'low' | 'medium' | 'high' | 'urgent'
+export type CaseType = 'question' | 'problem' | 'request' | 'billing'
+export type CaseOrigin = 'phone' | 'whatsapp' | 'email' | 'web' | 'saas'
+
+export interface SupportCase extends Audited {
+  number: string
+  subject: string
+  description: string | null
+  status: CaseStatus
+  priority: CasePriority
+  type: CaseType
+  origin: CaseOrigin
+  accountId: string | null
+  account?: UserRef | null
+  contactId: string | null
+  contact?: UserRef | null
+  ownerId: string | null
+  owner?: UserRef | null
+  resolution: string | null
+  closedAt: string | null
+  externalId: string | null
+}
+
+export interface CaseStats {
+  open: number
+  urgent: number
+  unassigned: number
 }

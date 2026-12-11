@@ -15,6 +15,7 @@ export const ACCOUNT_SECTIONS: FieldSection[] = [
       { key: 'industry', label: 'Industria', type: 'select', options: optionsOf(INDUSTRY_LABELS) },
       { key: 'ownerId', label: 'Propietario', type: 'user' },
       { key: 'website', label: 'Sitio web' },
+      { key: 'priceBookId', label: 'Lista de precios', type: 'pricebook' },
     ],
   },
   {

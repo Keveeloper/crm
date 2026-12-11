@@ -15,11 +15,16 @@ import {
 import { lineTotals } from './quote-totals.js';
 import type { Quote, QuoteProposal } from './quote.entity.js';
 
-const LEFT = 45;
-const WIDTH = 505;
+const LEFT = 36;
+const WIDTH = 523;
 const RIGHT = LEFT + WIDTH;
-const CONTENT_TOP = 111;
-const CONTENT_BOTTOM = 785;
+const HEADER = 46;
+const CONTENT_TOP = HEADER + 16;
+const CONTENT_BOTTOM = 800;
+/** Espacio interno de las tarjetas y entre ellas. */
+const PAD = 14;
+const GAP = 10;
+const INNER = WIDTH - PAD * 2;
 
 const CONDITION: Record<BillingPeriod, string> = {
   one_time: 'Pago único',
@@ -48,7 +53,7 @@ interface TextStyle extends PDFKit.Mixins.TextOptions {
   color?: string;
 }
 
-/** Genera el PDF de la cotización con la marca de la empresa y la propuesta del producto. */
+/** Genera el PDF con el estilo del CRM, el logo de la empresa y la propuesta del producto. */
 export function quotePdf(
   quote: Quote,
   organization: Organization,
@@ -85,6 +90,7 @@ class QuoteDocument {
 
   draw() {
     this.header();
+    this.heading();
     this.summary();
     if (this.proposal) {
       this.hero(this.proposal);
@@ -115,53 +121,79 @@ class QuoteDocument {
     if (this.y + height > CONTENT_BOTTOM) this.newPage();
   }
 
+  /** Fondo gris y barra azul, como en la aplicación. */
   private header() {
     const { doc } = this;
-    const page = doc.page.width;
-    doc.rect(0, 0, page * 0.594, 4.5).fill(COLOR.blue);
-    doc.rect(page * 0.594, 0, page * 0.24, 4.5).fill(COLOR.sky);
-    doc.rect(page * 0.833, 0, page * 0.167, 4.5).fill(COLOR.greenBar);
-
+    doc.rect(0, 0, doc.page.width, doc.page.height).fill(COLOR.background);
+    doc.rect(0, 0, doc.page.width, HEADER).fill(COLOR.brand);
     if (!this.logo())
-      this.text(this.organization.name, LEFT, 43, {
-        font: 'title',
-        size: 15,
-        color: COLOR.text,
-        width: 260,
-        height: 40,
+      this.text(this.organization.name, LEFT, 15.5, {
+        font: 'heavy',
+        size: 12,
+        color: COLOR.white,
+        width: 300,
+        height: 16,
         ellipsis: true,
       });
-    this.text('COTIZACIÓN', RIGHT - 220, 36, {
-      font: 'titleBold',
-      size: 17,
-      color: COLOR.blue,
-      width: 220,
-      align: 'right',
-      characterSpacing: 2,
-    });
-    this.text(`N.º ${this.quote.number}`, RIGHT - 220, 57.5, {
-      font: 'medium',
-      size: 8.5,
-      color: COLOR.body,
-      width: 220,
+    // En la primera página el número ya sale en el título.
+    if (doc.bufferedPageRange().count === 1) return;
+    this.text(`Cotización ${this.quote.number}`, RIGHT - 200, 17.5, {
+      font: 'bold',
+      size: 9,
+      color: COLOR.white,
+      width: 200,
       align: 'right',
     });
-    this.rule(89.5);
   }
 
-  /** Si la imagen está dañada, sale el nombre de la empresa. */
+  /** Logo sobre blanco, igual que en la aplicación. Si la imagen está dañada, sale el nombre. */
   private logo(): boolean {
     const { logo } = this.organization;
     if (!logo) return false;
     try {
-      this.doc.image(Buffer.from(logo.split(',')[1], 'base64'), LEFT, 40, {
-        fit: [130, 27],
-        valign: 'center',
-      });
+      // `openImage` existe en pdfkit, pero no está en sus tipos.
+      const image = (
+        this.doc as unknown as {
+          openImage(src: Buffer): { width: number; height: number };
+        }
+      ).openImage(Buffer.from(logo.split(',')[1], 'base64'));
+      const scale = Math.min(110 / image.width, 20 / image.height);
+      const width = image.width * scale;
+      const height = image.height * scale;
+      this.doc
+        .roundedRect(LEFT, 8, width + 16, HEADER - 16, 7)
+        .fill(COLOR.white);
+      this.doc.image(
+        image as unknown as PDFKit.Mixins.ImageSrc,
+        LEFT + 8,
+        (HEADER - height) / 2,
+        { width, height },
+      );
       return true;
     } catch {
       return false;
     }
+  }
+
+  private heading() {
+    const account = this.quote.opportunity?.account?.name;
+    this.text(
+      ['Cotización', account].filter(Boolean).join(' · '),
+      LEFT,
+      this.y,
+      {
+        size: 8,
+        color: COLOR.mutedText,
+        width: WIDTH,
+        height: 11,
+        ellipsis: true,
+      },
+    );
+    this.text(this.quote.number, LEFT, this.y + 11, {
+      font: 'heavy',
+      size: 17,
+    });
+    this.y += 40;
   }
 
   /** Para quién es, fecha, vigencia y moneda. */
@@ -169,59 +201,51 @@ class QuoteDocument {
     const { quote } = this;
     const { account, contact } = quote.opportunity ?? {};
     const cells = [
-      { label: 'PREPARADA PARA', x: 0, width: 145 },
-      { label: 'FECHA', x: 145, width: 126, value: longDate(quote.createdAt) },
+      { label: 'Preparada para', x: 0, width: 165, value: account?.name ?? '' },
+      { label: 'Fecha', x: 175, width: 115, value: longDate(quote.createdAt) },
       {
-        label: 'VÁLIDA HASTA',
-        x: 271,
-        width: 144,
+        label: 'Válida hasta',
+        x: 300,
+        width: 115,
         value: quote.validUntil ? longDate(quote.validUntil) : '—',
       },
-      { label: 'MONEDA', x: 415, width: 90, value: 'Pesos (COP)' },
+      { label: 'Moneda', x: 425, width: 70, value: 'Pesos (COP)' },
     ];
-    const name: TextStyle = {
-      font: 'title',
-      size: 9.5,
-      color: COLOR.blue,
-      width: 125,
-    };
+    const value = (i: number): TextStyle => ({
+      font: i ? 'medium' : 'bold',
+      size: 8.5,
+      color: i ? COLOR.text : COLOR.brand,
+      width: cells[i].width,
+    });
     const detail: TextStyle = {
-      size: 7,
-      color: COLOR.muted,
-      width: 125,
-      height: 18,
+      size: 7.2,
+      color: COLOR.mutedText,
+      width: cells[0].width,
+      height: 20,
       ellipsis: true,
     };
     const details = [
       account?.taxId && `NIT ${account.taxId}`,
       contact?.email ?? contact?.name,
     ].filter((line) => !!line) as string[];
-    const height = Math.max(
-      48,
-      21 +
-        this.heightOf(account?.name ?? '', name) +
-        details.reduce((sum, line) => sum + this.heightOf(line, detail), 0) +
-        8,
+    const top = this.card(
+      null,
+      12 +
+        this.heightOf(cells[0].value, value(0)) +
+        details.reduce((sum, line) => sum + this.heightOf(line, detail) + 1, 0),
     );
-
-    const top = this.y - 4;
-    this.doc.roundedRect(LEFT, top, WIDTH, height, 8).fill(COLOR.panel);
-    for (const cell of cells) {
-      const x = LEFT + cell.x;
-      if (cell.x) this.doc.rect(x - 0.5, top, 1, height).fill(COLOR.border);
-      this.label(cell.label, x + 11, top + 8, { width: cell.width - 14 });
-      if (cell.value)
-        this.text(cell.value, x + 11, top + 17, {
-          font: 'medium',
-          size: 8.5,
-          color: COLOR.text,
-          width: cell.width - 14,
-        });
+    // La primera celda va de última: debajo de ella siguen el NIT y el correo.
+    for (const i of [1, 2, 3, 0]) {
+      const x = LEFT + PAD + cells[i].x;
+      this.text(cells[i].label, x, top, {
+        font: 'medium',
+        size: 7,
+        color: COLOR.mutedText,
+      });
+      this.text(cells[i].value, x, top + 12, value(i));
     }
-    this.text(account?.name ?? '', LEFT + 11, top + 17, name);
     for (const line of details)
-      this.text(line, LEFT + 11, this.doc.y + 1, detail);
-    this.y = top + height + 17;
+      this.text(line, LEFT + PAD, this.doc.y + 1, detail);
   }
 
   // ---------- Propuesta del producto ----------
@@ -229,68 +253,50 @@ class QuoteDocument {
   private hero(p: QuoteProposal) {
     const { doc } = this;
     const item = this.quote.items?.find((i) => i.position === p.position);
-    const x = LEFT + 17;
-    const width = item ? 300 : WIDTH - 34;
-    const title: TextStyle = { font: 'title', size: 17, width, lineGap: 1 };
+    const x = LEFT + 18;
+    const width = item ? 310 : WIDTH - 36;
+    const title: TextStyle = { font: 'heavy', size: 17, width, lineGap: 1 };
     const intro: TextStyle = {
       size: 8,
-      color: COLOR.heroText,
-      width: Math.min(width, 265),
+      color: COLOR.body,
+      width: Math.min(width, 300),
       lineGap: 2,
     };
-    const kickerHeight = p.kicker ? 14 : 0;
+    const kickerHeight = p.kicker ? 15 : 0;
     const titleHeight = this.heightOf(
       [p.title, p.highlight].filter(Boolean).join(' '),
       title,
     );
-    const introHeight = p.intro ? this.heightOf(p.intro, intro) + 8 : 0;
-    const tags = this.layoutChips(p.tags ?? [], width, 14);
+    const introHeight = p.intro ? this.heightOf(p.intro, intro) + 6 : 0;
+    const tags = this.layoutChips(p.tags ?? [], width);
     const tagsHeight = tags.height ? tags.height + 9 : 0;
     const inner = kickerHeight + titleHeight + introHeight + tagsHeight;
-    const height = Math.max(item ? 130 : 0, inner + 36);
+    const height = Math.max(item ? 116 : 0, inner + 32);
+    this.ensure(height);
     const top = this.y;
-
-    // Fondo con una figura suave, recortada al recuadro.
-    doc.save();
-    doc.roundedRect(LEFT, top, WIDTH, height, 10).clip();
-    doc.rect(LEFT, top, WIDTH, height).fill(COLOR.navy);
-    doc.rotate(18, { origin: [LEFT + 320, top + 20] });
-    doc
-      .roundedRect(LEFT + 262, top - 45, 116, 116, 16)
-      .fillOpacity(0.1)
-      .fill(COLOR.sky);
-    doc.restore();
+    doc.roundedRect(LEFT, top, WIDTH, height, 12).fill(COLOR.brandSoft);
 
     let y = top + (height - inner) / 2;
     if (p.kicker)
-      this.label(p.kicker.toUpperCase(), x, y, { color: COLOR.sky, width });
+      this.text(p.kicker, x, y, {
+        font: 'bold',
+        size: 8,
+        color: COLOR.brand,
+        width,
+      });
     y += kickerHeight;
     this.text(p.title + (p.highlight ? ' ' : ''), x, y, {
       ...title,
-      color: COLOR.white,
       continued: !!p.highlight,
     });
-    if (p.highlight) doc.fillColor(COLOR.mint).text(p.highlight);
+    if (p.highlight) doc.fillColor(COLOR.brand).text(p.highlight);
     y += titleHeight;
-    if (p.intro) this.text(p.intro, x, y + 6, intro);
+    if (p.intro) this.text(p.intro, x, y + 4, intro);
     y += introHeight + 9;
-    for (const chip of tags.chips) {
-      doc
-        .roundedRect(x + chip.x, y + chip.y, chip.width, 16, 8)
-        .fillOpacity(0.12)
-        .fill(COLOR.white)
-        .fillOpacity(1);
-      doc.circle(x + chip.x + 9.5, y + chip.y + 8, 2.3).fill(COLOR.mint);
-      this.text(chip.label, x + chip.x + 16, y + chip.y + 3.7, {
-        font: 'bold',
-        size: 7,
-        color: COLOR.white,
-        lineBreak: false,
-      });
-    }
+    this.chips(tags.chips, x, y, COLOR.white, COLOR.brand);
 
     if (item) this.priceCard(item, p.priceNote, top, height);
-    this.y = top + height + 22;
+    this.y = top + height + GAP;
   }
 
   private priceCard(
@@ -299,169 +305,135 @@ class QuoteDocument {
     top: number,
     height: number,
   ) {
-    const x = RIGHT - 158;
-    const width = 152;
+    const width = 150;
+    const x = RIGHT - width - 10;
     const price = money(lineTotals(item).net);
     const centered = { width, align: 'center' } as const;
-    const content = note ? 72 : 48;
-    let y = top + (height - content) / 2;
-    this.doc.roundedRect(x, top + 6, width, height - 12, 8).fill(COLOR.white);
-    this.label(PRICE_LABEL[item.billingPeriod].toUpperCase(), x, y, centered);
-    y += 10;
+    let y = top + (height - (note ? 74 : 48)) / 2;
+    this.box(x, top + 10, width, height - 20);
+    this.text(PRICE_LABEL[item.billingPeriod], x, y, {
+      ...centered,
+      font: 'medium',
+      size: 7.5,
+      color: COLOR.mutedText,
+    });
+    y += 11;
     this.text(price, x, y, {
       ...centered,
-      font: 'titleBold',
-      size: this.fit(price, 'titleBold', 24, width - 20),
-      color: COLOR.green,
+      font: 'heavy',
+      size: this.fit(price, 'heavy', 22, width - 20),
+      color: COLOR.primary,
     });
-    y += 27;
+    y += 28;
     this.text(
       PRICE_UNIT[item.billingPeriod] + (item.taxRate ? ' + IVA' : ''),
       x,
       y,
-      { ...centered, size: 8, color: COLOR.body },
+      { ...centered, size: 7.5, color: COLOR.mutedText },
     );
     if (!note) return;
     y += 17;
-    this.doc.roundedRect(x + 10, y, width - 20, 18, 5).fill(COLOR.greenSoft);
-    this.text(note, x + 10, y + 5, {
+    const size = this.fit(note, 'bold', 7, width - 36);
+    const badge = this.doc.font('bold').fontSize(size).widthOfString(note) + 16;
+    this.doc
+      .roundedRect(x + (width - badge) / 2, y, badge, 17, 8.5)
+      .fill(COLOR.successSoft);
+    this.text(note, x, y + 4.2, {
+      ...centered,
       font: 'bold',
-      size: this.fit(note, 'bold', 7.5, width - 30),
-      color: COLOR.green,
-      width: width - 20,
-      align: 'center',
+      size,
+      color: COLOR.success,
     });
   }
 
   private modules(modules: ProposalBlock[]) {
     if (!modules.length) return;
-    const gap = 6.5;
-    const width = (WIDTH - gap * 2) / 3;
-    const title: TextStyle = {
-      font: 'title',
-      size: 8.5,
-      color: COLOR.blue,
-      width: width - 20,
-    };
+    const gap = 7;
+    const width = (INNER - gap * 2) / 3;
+    const title: TextStyle = { font: 'bold', size: 8.2, width: width - 20 };
     const text: TextStyle = {
-      size: 7.4,
-      color: COLOR.body,
+      size: 7.2,
+      color: COLOR.mutedText,
       width: width - 20,
-      lineGap: 1.6,
+      lineGap: 1.4,
     };
-    const heightOf = (m: ProposalBlock) =>
-      this.heightOf(m.title, title) +
-      (m.text ? this.heightOf(m.text, text) + 3 : 0) +
-      19;
-    const rows: ProposalBlock[][] = [];
-    for (let i = 0; i < modules.length; i += 3)
-      rows.push(modules.slice(i, i + 3));
-
-    this.sectionTitle(
-      'Módulos y funcionalidades incluidas',
-      Math.max(...rows[0].map(heightOf)),
-    );
-    for (const row of rows) {
-      const height = Math.max(...row.map(heightOf));
-      this.ensure(height);
-      row.forEach((m, i) => {
-        const x = LEFT + i * (width + gap);
-        this.doc
-          .roundedRect(x, this.y, width, height, 7)
-          .lineWidth(0.75)
-          .stroke(COLOR.border);
-        this.text(m.title, x + 10, this.y + 9, title);
-        if (m.text) this.text(m.text, x + 10, this.doc.y + 3, text);
-      });
-      this.y += height + gap;
+    const rows: { blocks: ProposalBlock[]; height: number }[] = [];
+    for (let i = 0; i < modules.length; i += 3) {
+      const blocks = modules.slice(i, i + 3);
+      const heights = blocks.map(
+        (m) =>
+          this.heightOf(m.title, title) +
+          (m.text ? this.heightOf(m.text, text) + 2 : 0) +
+          17,
+      );
+      rows.push({ blocks, height: Math.max(...heights) });
     }
-    this.y += 15;
+    let y = this.card(
+      'Módulos y funcionalidades incluidas',
+      rows.reduce((sum, row) => sum + row.height + gap, -gap),
+    );
+    for (const { blocks, height } of rows) {
+      blocks.forEach((m, i) => {
+        const x = LEFT + PAD + i * (width + gap);
+        this.box(x, y, width, height, COLOR.muted, 8);
+        this.text(m.title, x + 10, y + 8.5, title);
+        if (m.text) this.text(m.text, x + 10, this.doc.y + 2, text);
+      });
+      y += height + gap;
+    }
   }
 
   private benefits(benefits: string[]) {
     if (!benefits.length) return;
-    const width = WIDTH / 2 - 8;
+    const width = (INNER - 14) / 2;
     const text: TextStyle = {
-      size: 7.7,
-      color: COLOR.text,
-      width: width - 22,
-      lineGap: 2,
+      size: 7.6,
+      color: COLOR.body,
+      width: width - 20,
+      lineGap: 1.6,
     };
-    this.sectionTitle('Lo que gana su operación', 30);
+    const rows: { items: string[]; height: number }[] = [];
     for (let i = 0; i < benefits.length; i += 2) {
-      const row = benefits.slice(i, i + 2);
-      const height = Math.max(
-        16,
-        ...row.map((b) => this.heightOf(b, text) + 2),
-      );
-      this.ensure(height);
-      row.forEach((benefit, column) => {
-        const x = LEFT + column * (width + 10);
-        this.doc.circle(x + 6.5, this.y + 6.5, 6.5).fill(COLOR.greenSoft);
+      const items = benefits.slice(i, i + 2);
+      const heights = items.map((b) => this.heightOf(b, text) + 1.5);
+      rows.push({ items, height: Math.max(13, ...heights) });
+    }
+    let y = this.card(
+      'Lo que gana su operación',
+      rows.reduce((sum, row) => sum + row.height + 5, -5),
+    );
+    for (const { items, height } of rows) {
+      items.forEach((benefit, column) => {
+        const x = LEFT + PAD + column * (width + 14);
+        this.doc.circle(x + 6.5, y + 6.5, 6.5).fill(COLOR.successSoft);
         this.doc
-          .moveTo(x + 4, this.y + 6.7)
-          .lineTo(x + 5.8, this.y + 8.5)
-          .lineTo(x + 9.2, this.y + 4.8)
+          .moveTo(x + 4, y + 6.7)
+          .lineTo(x + 5.8, y + 8.5)
+          .lineTo(x + 9.2, y + 4.8)
           .lineWidth(1.2)
           .lineCap('round')
-          .stroke(COLOR.green);
-        this.text(benefit, x + 19, this.y + 1.5, text);
+          .stroke(COLOR.success);
+        this.text(benefit, x + 19, y + 1.5, text);
       });
-      this.y += height + 4;
+      y += height + 5;
     }
-    this.y += 5;
   }
 
   private extras({ extras = [], extrasNote, highlight }: QuoteProposal) {
     if (!extras.length) return;
-    const { doc } = this;
-    const chips = this.layoutChips(extras, WIDTH - 24, 16);
+    const { chips, height } = this.layoutChips(extras, INNER);
     const note: TextStyle = {
       size: 7.2,
-      color: COLOR.body,
-      width: WIDTH - 24,
-      lineGap: 1.5,
+      color: COLOR.mutedText,
+      width: INNER,
+      lineGap: 1.4,
     };
-    const noteHeight = extrasNote ? this.heightOf(extrasNote, note) + 7 : 0;
-    const height = 28 + chips.height + noteHeight + 10;
-    this.ensure(height);
-    const x = LEFT + 12;
-    doc
-      .roundedRect(LEFT, this.y, WIDTH, height, 8)
-      .lineWidth(0.75)
-      .dash(2.5, { space: 2 })
-      .fillAndStroke(COLOR.panel, COLOR.border)
-      .undash();
-    this.text(
-      `Funcionalidades adicionales no incluidas${highlight ? ` en el plan ${highlight}` : ''}`,
-      x,
-      this.y + 10,
-      { font: 'title', size: 8.5, color: COLOR.text, width: WIDTH - 24 },
+    const top = this.card(
+      `No incluido en el plan${highlight ? ` ${highlight}` : ''}`,
+      height + (extrasNote ? this.heightOf(extrasNote, note) + 8 : 0),
     );
-    const top = this.y + 28;
-    for (const chip of chips.chips) {
-      doc
-        .roundedRect(x + chip.x, top + chip.y, chip.width, 16, 8)
-        .lineWidth(0.75)
-        .fillAndStroke(COLOR.white, COLOR.border);
-      const cx = x + chip.x + 10.5;
-      const cy = top + chip.y + 8;
-      doc
-        .moveTo(cx - 2.5, cy)
-        .lineTo(cx + 2.5, cy)
-        .moveTo(cx, cy - 2.5)
-        .lineTo(cx, cy + 2.5)
-        .lineWidth(1.1)
-        .stroke(COLOR.blue);
-      this.text(chip.label, x + chip.x + 18, top + chip.y + 3.7, {
-        font: 'medium',
-        size: 7,
-        color: COLOR.body,
-        lineBreak: false,
-      });
-    }
-    if (extrasNote) this.text(extrasNote, x, top + chips.height + 7, note);
-    this.y += height + 20;
+    this.chips(chips, LEFT + PAD, top, COLOR.secondary, COLOR.body);
+    if (extrasNote) this.text(extrasNote, LEFT + PAD, top + height + 8, note);
   }
 
   // ---------- Inversión ----------
@@ -504,10 +476,25 @@ class QuoteDocument {
       conditionWidth -
       optional.reduce((sum, c) => sum + c.width, 0);
 
+    // Borde de la tabla en cada página; `top` es donde empieza.
+    let top = this.y;
+    const outline = () =>
+      this.doc
+        .roundedRect(LEFT, top, WIDTH, this.y - top, 12)
+        .lineWidth(0.75)
+        .stroke(COLOR.border);
+    const breakPage = () => {
+      outline();
+      this.newPage();
+      top = this.y;
+      header();
+    };
+
     const row = (
       cells: { text: string; style?: TextStyle }[],
       fill: string,
       detail?: string | null,
+      last = false,
     ) => {
       const widths = [
         nameWidth,
@@ -520,12 +507,12 @@ class QuoteDocument {
         color: COLOR.text,
         lineGap: 1.5,
         ...cells[i].style,
-        width: widths[i] - (i === 0 ? 18 : 8),
+        width: widths[i] - (i === 0 ? PAD + 8 : 8),
       });
       const detailStyle: TextStyle = {
         size: 7,
         color: COLOR.body,
-        width: nameWidth - 18,
+        width: nameWidth - PAD - 8,
         lineGap: 1.5,
         // Una descripción larguísima se recorta para que quepa en la página.
         height: 480,
@@ -538,29 +525,52 @@ class QuoteDocument {
       const height =
         Math.max(heights[0] + detailHeight, ...heights.slice(1)) + 16;
       if (this.y + height > CONTENT_BOTTOM) {
-        this.newPage();
-        header();
+        breakPage();
       }
-      this.doc.rect(LEFT, this.y, WIDTH, height).fill(fill);
+      if (last) {
+        // Esquinas redondeadas solo abajo.
+        this.doc.save();
+        this.doc.rect(LEFT, this.y, WIDTH, height).clip();
+        this.doc
+          .roundedRect(LEFT, this.y - 20, WIDTH, height + 20, 12)
+          .fill(fill);
+        this.doc.restore();
+      } else {
+        this.doc.rect(LEFT, this.y, WIDTH, height).fill(fill);
+      }
+      this.rule(this.y);
       let x = LEFT;
       cells.forEach((cell, i) => {
         const offset = detail ? 8 : (height - heights[i]) / 2 + 0.5;
-        this.text(cell.text, x + (i === 0 ? 10 : 4), this.y + offset, style(i));
+        this.text(
+          cell.text,
+          x + (i === 0 ? PAD : 4),
+          this.y + offset,
+          style(i),
+        );
         if (i === 0 && detail)
-          this.text(detail, x + 10, this.doc.y + 1, detailStyle);
+          this.text(detail, x + PAD, this.doc.y + 1, detailStyle);
         x += widths[i];
       });
       this.y += height;
-      this.doc.rect(LEFT, this.y - 0.5, WIDTH, 1).fill(COLOR.border);
     };
 
-    const header = () => {
+    const header = (title = '') => {
       const { doc } = this;
+      const titleHeight = title ? 34 : 0;
+      const height = titleHeight + 22;
       doc.save();
       // Esquinas redondeadas solo arriba.
-      doc.rect(LEFT, this.y, WIDTH, 23).clip();
-      doc.roundedRect(LEFT, this.y, WIDTH, 40, 8).fill(COLOR.blue);
+      doc.rect(LEFT, this.y, WIDTH, height).clip();
+      doc.roundedRect(LEFT, this.y, WIDTH, height + 20, 12).fill(COLOR.card);
+      if (title) {
+        this.cardTitle(title, this.y);
+        this.y += titleHeight;
+        this.rule(this.y);
+        doc.rect(LEFT, this.y, WIDTH, 22).fill(COLOR.muted);
+      } else doc.roundedRect(LEFT, this.y, WIDTH, 42, 12).fill(COLOR.muted);
       doc.restore();
+      this.rule(this.y + 22);
       const labels = [
         'Concepto',
         ...optional.map((c) => c.label),
@@ -575,20 +585,21 @@ class QuoteDocument {
       ];
       let x = LEFT;
       labels.forEach((label, i) => {
-        this.text(label, x + (i === 0 ? 10 : 4), this.y + 7.5, {
-          font: 'title',
-          size: 7.5,
-          color: COLOR.white,
+        this.text(label, x + (i === 0 ? PAD : 4), this.y + 6.5, {
+          font: 'bold',
+          size: 7.2,
+          color: COLOR.mutedText,
           lineBreak: false,
         });
         x += widths[i];
       });
-      this.y += 23;
+      this.y += 22;
     };
 
-    this.sectionTitle('Inversión y condiciones comerciales', 70);
-    header();
-    items.forEach((item, i) => {
+    this.ensure(110);
+    top = this.y;
+    header('Inversión y condiciones comerciales');
+    items.forEach((item) => {
       const { net } = lineTotals(item);
       row(
         [
@@ -599,11 +610,11 @@ class QuoteDocument {
           ...optional.map((c) => ({ text: c.value(item) })),
           {
             text: net ? `${money(net)} COP` : 'Incluido',
-            style: { font: 'bold', color: net ? COLOR.green : COLOR.text },
+            style: { font: 'bold' },
           },
           { text: item.condition || CONDITION[item.billingPeriod] },
         ],
-        i % 2 ? COLOR.panel : COLOR.white,
+        COLOR.card,
         item.description,
       );
     });
@@ -612,21 +623,31 @@ class QuoteDocument {
     const blanks = optional.map(() => ({ text: '' }));
     const sum = (label: string, value: string, strong = false, note = '') => {
       const style: TextStyle = strong
-        ? { font: 'bold', color: COLOR.blueDark }
-        : { color: COLOR.body };
+        ? { font: 'bold', size: 9, color: COLOR.brand }
+        : { color: COLOR.mutedText };
       row(
-        [{ text: label }, ...blanks, { text: value }, { text: note }].map(
-          (c) => ({ ...c, style }),
-        ),
-        strong ? COLOR.blueSoft : COLOR.white,
+        [
+          { text: label, style },
+          ...blanks,
+          {
+            text: value,
+            style: {
+              ...style,
+              size: this.fit(value, 'bold', style.size ?? 8, valueWidth - 10),
+            },
+          },
+          { text: note, style },
+        ],
+        strong ? COLOR.brandSoft : COLOR.card,
+        null,
+        strong,
       );
     };
     // Que el total no quede solo en otra página sin su desglose.
     const breakdown =
       Number(hasDiscount || hasTax) + Number(hasDiscount) + Number(hasTax) + 1;
     if (this.y + breakdown * 30 > CONTENT_BOTTOM) {
-      this.newPage();
-      header();
+      breakPage();
     }
     if (hasDiscount || hasTax) sum('Subtotal', `${money(subtotal)} COP`);
     if (hasDiscount) sum('Descuento', `- ${money(discount)} COP`);
@@ -639,7 +660,8 @@ class QuoteDocument {
       // Si se mezclan cobros (mensual y único), la condición del plan no aplica al total.
       (totalLabel !== 'Total' && this.proposal?.totalNote) || '',
     );
-    this.y += this.quote.notes?.trim() ? 7 : 22;
+    outline();
+    this.y += GAP;
   }
 
   /** "Total mensual" solo si todo lo que se cobra es mensual. */
@@ -654,32 +676,39 @@ class QuoteDocument {
     return periods.has('yearly') ? 'Total anual' : 'Total';
   }
 
-  /** Notas de la cotización, párrafo a párrafo para que puedan seguir en otra página. */
+  /** Notas, párrafo a párrafo: si no caben, siguen en otra tarjeta en la página siguiente. */
   private notes() {
     const paragraphs = this.quote.notes?.trim().split(/\r?\n/) ?? [];
     if (!paragraphs.length) return;
     const style: TextStyle = {
-      size: 7.2,
+      size: 7.4,
       color: COLOR.body,
-      width: WIDTH - 24,
-      lineGap: 2.2,
+      width: INNER,
+      lineGap: 2,
     };
-    const strip = (height: number) => {
-      this.doc.rect(LEFT, this.y, WIDTH, height + 0.3).fill(COLOR.panel);
-      this.doc.rect(LEFT, this.y, 2, height + 0.3).fill(COLOR.blue);
-      this.y += height;
-    };
-    this.ensure(40);
-    strip(8);
-    for (const paragraph of paragraphs) {
-      const height = this.heightOf(paragraph || ' ', style);
-      this.ensure(height + 8);
-      const top = this.y;
-      strip(height);
-      this.text(paragraph, LEFT + 12, top, style);
+    const blocks = paragraphs.map((text) => ({
+      text,
+      height: this.heightOf(text || ' ', style),
+    }));
+    for (let first = true; blocks.length; first = false) {
+      const extra = PAD * 2 + (first ? 20 : 0);
+      this.ensure(extra + blocks[0].height);
+      const fits: typeof blocks = [];
+      let height = 0;
+      while (
+        blocks.length &&
+        (!fits.length ||
+          this.y + extra + height + blocks[0].height <= CONTENT_BOTTOM)
+      ) {
+        height += blocks[0].height;
+        fits.push(blocks.shift()!);
+      }
+      let y = this.card(first ? 'Condiciones' : null, height);
+      for (const block of fits) {
+        this.text(block.text, LEFT + PAD, y, style);
+        y += block.height;
+      }
     }
-    strip(6);
-    this.y += 22;
   }
 
   // ---------- Cierre ----------
@@ -687,50 +716,43 @@ class QuoteDocument {
   private steps(steps: ProposalBlock[]) {
     if (!steps.length) return;
     const { doc } = this;
-    const width = WIDTH / steps.length;
+    const width = INNER / steps.length;
     const title: TextStyle = {
-      font: 'title',
-      size: 8.5,
-      color: COLOR.text,
-      width: width - 8,
+      font: 'bold',
+      size: 8.2,
+      width: width - 10,
       align: 'center',
     };
     const text: TextStyle = {
       size: 7.2,
-      color: COLOR.body,
-      width: width - 8,
+      color: COLOR.mutedText,
+      width: width - 10,
       align: 'center',
       lineGap: 1.2,
     };
-    const height =
-      29 +
-      Math.max(
-        ...steps.map(
-          (s) =>
-            this.heightOf(s.title, title) +
-            (s.text ? this.heightOf(s.text, text) + 3 : 0),
-        ),
-      );
-    this.sectionTitle('Cómo empezar', height);
-    const cy = this.y + 10;
+    const heights = steps.map(
+      (s) =>
+        this.heightOf(s.title, title) +
+        (s.text ? this.heightOf(s.text, text) + 2 : 0),
+    );
+    const top = this.card('Cómo empezar', 27 + Math.max(...heights));
+    const cy = top + 10.5;
     steps.forEach((step, i) => {
-      const x = LEFT + i * width;
+      const x = LEFT + PAD + i * width;
       const cx = x + width / 2;
-      const last = i === steps.length - 1;
-      if (!last)
-        doc.rect(cx + 14.5, cy - 0.8, width - 29, 1.6).fill(COLOR.blueSoft);
-      doc.circle(cx, cy, 11.5).fill(last ? COLOR.green : COLOR.blue);
-      this.text(String(i + 1), cx - 10, cy - 5.2, {
-        font: 'title',
-        size: 9.5,
-        color: COLOR.white,
+      if (i < steps.length - 1)
+        doc.rect(cx + 16, cy - 0.5, width - 32, 1).fill(COLOR.border);
+      doc.circle(cx, cy, 10.5).fill(COLOR.brandSoft);
+      this.text(String(i + 1), cx - 10, cy - 5.7, {
+        font: 'bold',
+        size: 9,
+        color: COLOR.brand,
         width: 20,
         align: 'center',
       });
-      this.text(step.title, x + 4, cy + 18, title);
-      if (step.text) this.text(step.text, x + 4, doc.y + 3, text);
+      this.text(step.title, x + 5, cy + 16, title);
+      if (step.text) this.text(step.text, x + 5, doc.y + 2, text);
     });
-    this.y += height + 24;
   }
 
   private callToAction() {
@@ -746,45 +768,44 @@ class QuoteDocument {
     ].filter((c) => !!c);
     if (!contacts.length) return;
 
-    const height = 77;
-    const width = whatsapp ? 340 : WIDTH - 34;
+    const height = 74;
+    const width = whatsapp ? 350 : WIDTH - 36;
     this.ensure(height);
-    const x = LEFT + 17;
+    const x = LEFT + 18;
     const top = this.y;
-    doc.roundedRect(LEFT, top, WIDTH, height, 10).fill(COLOR.navy);
+    doc.roundedRect(LEFT, top, WIDTH, height, 12).fill(COLOR.brand);
     const title = proposal?.ctaTitle || '¿Listos para empezar?';
-    this.text(title, x, top + 15, {
-      font: 'title',
-      size: this.fit(title, 'title', 12.5, width),
+    this.text(title, x, top + 13, {
+      font: 'heavy',
+      size: this.fit(title, 'heavy', 12, width),
       color: COLOR.white,
       lineBreak: false,
     });
     const text =
       proposal?.ctaText ||
       'Confirme la aceptación de esta propuesta o escríbanos si tiene alguna duda.';
-    this.text(text, x, top + 35, {
+    this.text(text, x, top + 32, {
       size: this.fit(text, 'body', 7.8, width),
-      color: COLOR.heroText,
+      color: COLOR.brandSoft,
       lineBreak: false,
     });
 
     const size = this.fit(
       contacts.map((c) => `${c.label} ${c.value}`).join('      '),
-      'medium',
+      'bold',
       7.4,
       width,
     );
     let cx = x;
     for (const { label, value } of contacts) {
-      this.text(label, cx, top + 53, {
-        font: 'bold',
+      this.text(label, cx, top + 50, {
         size,
-        color: COLOR.sky,
+        color: COLOR.brandSoft,
         lineBreak: false,
       });
       cx += doc.widthOfString(label) + 3;
-      this.text(value, cx, top + 53, {
-        font: 'medium',
+      this.text(value, cx, top + 50, {
+        font: 'bold',
         size,
         color: COLOR.white,
         lineBreak: false,
@@ -793,25 +814,27 @@ class QuoteDocument {
     }
 
     if (whatsapp) {
-      const bx = RIGHT - 129;
+      const button = { x: RIGHT - 136, y: top + 22, width: 118, height: 30 };
       const message = `Hola, quiero confirmar la cotización ${this.quote.number}`;
-      doc.roundedRect(bx, top + 25, 112, 27, 7).fill(COLOR.green);
-      this.text('Aceptar por WhatsApp', bx, top + 33.5, {
+      doc
+        .roundedRect(button.x, button.y, button.width, button.height, 15)
+        .fill(COLOR.primary);
+      this.text('Aceptar por WhatsApp', button.x, button.y + 9.5, {
         font: 'bold',
         size: 8.2,
         color: COLOR.white,
-        width: 112,
+        width: button.width,
         align: 'center',
       });
       doc.link(
-        bx,
-        top + 25,
-        112,
-        27,
+        button.x,
+        button.y,
+        button.width,
+        button.height,
         `https://wa.me/${whatsapp}?text=${encodeURIComponent(message)}`,
       );
     }
-    this.y = top + height + 22;
+    this.y = top + height + GAP;
   }
 
   private signatures() {
@@ -829,49 +852,37 @@ class QuoteDocument {
         fields: ['Representante', 'Firma', 'Fecha'],
       },
     ];
-    const width = (WIDTH - 8) / 2;
-    const height = parties.some((p) => p.taxId && p.fields.length === 4)
-      ? 124
-      : 111;
-    this.sectionTitle('Aceptación de la cotización', height);
+    const gap = 28;
+    const width = (INNER - gap) / 2;
+    const top = this.card('Aceptación de la cotización', 106);
     parties.forEach((party, i) => {
-      const x = LEFT + i * (width + 8);
-      const inner = width - 23;
-      this.doc
-        .roundedRect(x, this.y, width, height, 7)
-        .lineWidth(0.75)
-        .stroke(COLOR.border);
-      const name = party.name.toUpperCase();
-      this.text(name, x + 11.5, this.y + 11, {
-        font: 'title',
-        size: this.fit(name, 'title', 8, inner - name.length),
-        color: COLOR.blue,
-        characterSpacing: 0.7,
+      const x = LEFT + PAD + i * (width + gap);
+      this.text(party.name, x, top, {
+        font: 'bold',
+        size: this.fit(party.name, 'bold', 8.5, width),
+        color: COLOR.brand,
         lineBreak: false,
       });
-      let y = this.y + 31;
-      if (party.taxId) {
-        this.text(`NIT ${party.taxId}`, x + 11.5, y - 6.5, {
+      if (party.taxId)
+        this.text(`NIT ${party.taxId}`, x, top + 12, {
           size: 7.2,
-          color: COLOR.body,
+          color: COLOR.mutedText,
           lineBreak: false,
         });
-        y += 13;
-      }
+      let y = top + 31;
       for (const field of party.fields) {
-        this.text(field, x + 11.5, y, {
+        this.text(field, x, y, {
           size: 7.4,
-          color: COLOR.body,
+          color: COLOR.mutedText,
           lineBreak: false,
         });
-        const start = x + 11.5 + this.doc.widthOfString(field) + 6;
+        const start = x + this.doc.widthOfString(field) + 6;
         this.doc
-          .rect(start, y + 8.5, x + width - 11.5 - start, 0.9)
-          .fill(COLOR.muted);
-        y += 20.5;
+          .rect(start, y + 9, x + width - start, 0.75)
+          .fill(COLOR.mutedText);
+        y += 21;
       }
     });
-    this.y += height + 17;
   }
 
   private legal() {
@@ -885,7 +896,7 @@ class QuoteDocument {
       .join(' ');
     const style: TextStyle = {
       size: 6.6,
-      color: COLOR.muted,
+      color: COLOR.mutedText,
       width: WIDTH,
       lineGap: 2,
     };
@@ -902,10 +913,9 @@ class QuoteDocument {
     const site = org.website ? shortUrl(org.website) : '';
     for (let page = 0; page < count; page++) {
       doc.switchToPage(page);
-      this.rule(802);
-      this.text(company, LEFT, 808.5, {
+      this.text(company, LEFT, 814, {
         size: 6.7,
-        color: COLOR.muted,
+        color: COLOR.mutedText,
         width: 350,
         height: 9,
         ellipsis: true,
@@ -913,17 +923,17 @@ class QuoteDocument {
       const pages = `${site ? ' · ' : ''}Página ${page + 1} de ${count}`;
       doc.font('body').fontSize(6.7);
       const x = RIGHT - doc.widthOfString(pages);
-      this.text(pages, x, 808.5, {
+      this.text(pages, x, 814, {
         size: 6.7,
-        color: COLOR.muted,
+        color: COLOR.mutedText,
         lineBreak: false,
       });
       if (!site) continue;
       doc.font('bold').fontSize(6.7);
-      this.text(site, x - doc.widthOfString(site), 808.5, {
+      this.text(site, x - doc.widthOfString(site), 814, {
         font: 'bold',
         size: 6.7,
-        color: COLOR.blue,
+        color: COLOR.brand,
         lineBreak: false,
       });
     }
@@ -963,49 +973,79 @@ class QuoteDocument {
     return measured > width ? (max * width) / measured : max;
   }
 
-  private label(value: string, x: number, y: number, options: TextStyle = {}) {
-    this.text(value, x, y, {
-      font: 'medium',
-      size: 6.4,
-      color: COLOR.muted,
-      characterSpacing: 0.9,
-      ...options,
-    });
-  }
-
   private rule(y: number) {
-    this.doc.rect(LEFT, y - 0.5, WIDTH, 1).fill(COLOR.border);
+    this.doc.rect(LEFT, y - 0.4, WIDTH, 0.75).fill(COLOR.border);
   }
 
-  /** Título de sección; `next` es el alto que debe caber justo debajo. */
-  private sectionTitle(title: string, next: number) {
-    this.ensure(21 + next);
-    this.doc.roundedRect(LEFT, this.y, 3, 10.5, 1.2).fill(COLOR.greenBar);
-    this.text(title, LEFT + 9.5, this.y - 0.3, {
-      font: 'title',
+  private box(
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    fill: string = COLOR.card,
+    radius = 12,
+  ) {
+    this.doc
+      .roundedRect(x, y, width, height, radius)
+      .lineWidth(0.75)
+      .fillAndStroke(fill, COLOR.border);
+  }
+
+  private cardTitle(title: string, y: number) {
+    this.text(title, LEFT + PAD, y + 11, {
+      font: 'bold',
       size: 10,
-      color: COLOR.text,
       lineBreak: false,
     });
-    this.y += 20.5;
+  }
+
+  /** Tarjeta blanca como las de la aplicación. Devuelve dónde empieza su contenido. */
+  private card(title: string | null, contentHeight: number) {
+    const titleHeight = title ? 20 : 0;
+    const height = contentHeight + titleHeight + PAD * 2 - 2;
+    this.ensure(height);
+    const top = this.y;
+    this.box(LEFT, top, WIDTH, height);
+    if (title) this.cardTitle(title, top);
+    this.y = top + height + GAP;
+    return top + titleHeight + PAD - 1;
   }
 
   /** Reparte etiquetas en filas según el ancho disponible. */
-  private layoutChips(labels: string[], maxWidth: number, icon: number) {
+  private layoutChips(labels: string[], maxWidth: number) {
     let x = 0;
     let y = 0;
     const chips = labels.map((label) => {
-      const width =
-        this.doc.font('bold').fontSize(7).widthOfString(label) + icon + 11;
+      const width = this.doc.font('bold').fontSize(7).widthOfString(label) + 16;
       if (x && x + width > maxWidth) {
         x = 0;
-        y += 20;
+        y += 21;
       }
       const chip = { label, x, y, width };
       x += width + 5;
       return chip;
     });
-    return { chips, height: chips.length ? y + 16 : 0 };
+    return { chips, height: chips.length ? y + 17 : 0 };
+  }
+
+  private chips(
+    chips: { label: string; x: number; y: number; width: number }[],
+    x: number,
+    y: number,
+    fill: string,
+    color: string,
+  ) {
+    for (const chip of chips) {
+      this.doc
+        .roundedRect(x + chip.x, y + chip.y, chip.width, 17, 8.5)
+        .fill(fill);
+      this.text(chip.label, x + chip.x + 8, y + chip.y + 4.2, {
+        font: 'bold',
+        size: 7,
+        color,
+        lineBreak: false,
+      });
+    }
   }
 }
 

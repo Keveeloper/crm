@@ -10,6 +10,7 @@ import {
 import { numericTransformer } from '../common/database/numeric.transformer.js';
 import { AuditedEntity } from '../common/entities/audited.entity.js';
 import type { Opportunity } from '../opportunities/opportunity.entity.js';
+import type { PriceBook } from '../pricebooks/price-book.entity.js';
 import type { Proposal } from '../products/proposal.js';
 import type { QuoteItem } from './quote-item.entity.js';
 
@@ -61,6 +62,14 @@ export class Quote extends AuditedEntity {
 
   @Column({ type: 'varchar', length: 20, default: 'draft' })
   status: QuoteStatus;
+
+  /** Lista con la que se calculan los precios; vacía: precio base de cada producto. */
+  @Column({ type: 'uuid', nullable: true })
+  priceBookId: string | null;
+
+  @ManyToOne('PriceBook', { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'price_book_id' })
+  priceBook?: Relation<PriceBook> | null;
 
   @Column({ type: 'date', nullable: true })
   validUntil: string | null;

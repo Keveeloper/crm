@@ -15,7 +15,9 @@ import {
 import { assertRelatedExists } from '../common/database/related-record.js';
 import { HistoryService } from '../history/history.service.js';
 import { OpportunitiesService } from '../opportunities/opportunities.service.js';
+import { Opportunity } from '../opportunities/opportunity.entity.js';
 import { OrganizationsService } from '../organizations/organizations.service.js';
+import { PriceBooksService } from '../pricebooks/price-books.service.js';
 import { Product } from '../products/product.entity.js';
 import {
   CreateQuoteDto,
@@ -44,6 +46,7 @@ export class QuotesService {
     private readonly history: HistoryService,
     private readonly opportunities: OpportunitiesService,
     private readonly organizations: OrganizationsService,
+    private readonly priceBooks: PriceBooksService,
   ) {}
 
   async findAll(query: ListQuotesQueryDto): Promise<Paginated<Quote>> {
@@ -84,13 +87,19 @@ export class QuotesService {
       dto.opportunityId,
       me.organizationId,
     );
-    const lines = await this.resolveItems(items);
+    const priceBook =
+      dto.priceBookId !== undefined
+        ? await this.priceBooks.findActive(dto.priceBookId)
+        : await this.accountPriceBook(dto.opportunityId);
+    const priceBookId = priceBook?.id ?? null;
+    const lines = await this.resolveItems(items, priceBookId);
     const id = await this.repo.manager.transaction(async (manager) => {
       const quote = await manager.save(
         manager.create(Quote, {
           ...data,
           ...this.totals(lines),
-          number: await this.organizations.nextQuoteNumber(manager),
+          priceBookId,
+          number: await this.organizations.nextNumber(manager, 'quote'),
           organizationId: me.organizationId,
           createdById: me.id,
           updatedById: me.id,
@@ -107,7 +116,13 @@ export class QuotesService {
     const me = this.auth.requireUser();
     const before = await this.findOne(id);
     const { items, ...data } = dto;
-    const lines = items && (await this.resolveItems(items));
+    const changesPriceBook =
+      dto.priceBookId !== undefined && dto.priceBookId !== before.priceBookId;
+    const priceBook = changesPriceBook
+      ? await this.priceBooks.findActive(dto.priceBookId)
+      : before.priceBook;
+    const lines =
+      items && (await this.resolveItems(items, priceBook?.id ?? null));
     const changes = { ...data, ...(lines && this.totals(lines)) };
 
     await this.repo.manager.transaction(async (manager) => {
@@ -125,7 +140,14 @@ export class QuotesService {
         await manager.delete(QuoteItem, { quoteId: id });
         await this.saveItems(manager, id, lines);
       }
-      await this.history.recordChanges(ENTITY, before, changes, manager);
+      // De la lista de precios se guarda el nombre, no el id.
+      const old = { ...before, priceBookId: before.priceBook?.name };
+      await this.history.recordChanges(
+        ENTITY,
+        old,
+        { ...changes, priceBookId: priceBook?.name ?? null },
+        manager,
+      );
     });
     return this.findOne(id);
   }
@@ -198,7 +220,9 @@ export class QuotesService {
     const proposal =
       quote.status === 'draft'
         ? await this.productProposal(quote)
-        : await this.savedProposal(id);
+        : // Las que se enviaron sin propuesta usan la actual del producto.
+          ((await this.savedProposal(id)) ??
+          (await this.productProposal(quote)));
     return {
       number: quote.number,
       file: await quotePdf(quote, organization, proposal),
@@ -231,12 +255,24 @@ export class QuotesService {
     return quote.proposal ?? null;
   }
 
+  /** Lista de precios de la cuenta de la oportunidad, si está activa. */
+  private async accountPriceBook(opportunityId: string) {
+    const opportunity = await this.repo.manager.findOne(Opportunity, {
+      where: { id: opportunityId },
+      relations: { account: { priceBook: true } },
+    });
+    const priceBook = opportunity?.account?.priceBook;
+    return priceBook?.isActive ? priceBook : null;
+  }
+
   /** Completa cada línea con los datos de su producto. */
   private async resolveItems(
     items: QuoteItemDto[],
+    priceBookId: string | null,
   ): Promise<Partial<QuoteItem>[]> {
     const { organizationId } = this.auth.requireUser();
     const ids = items.flatMap((i) => i.productId ?? []);
+    const prices = await this.priceBooks.pricesOf(priceBookId);
     const products = new Map(
       ids.length
         ? (
@@ -253,7 +289,9 @@ export class QuotesService {
       if (item.productId && !product)
         throw new BadRequestException(`${line}: el producto no existe`);
       const name = item.name ?? product?.name;
-      const unitPrice = item.unitPrice ?? product?.price;
+      const unitPrice =
+        item.unitPrice ??
+        (product && (prices.get(product.id) ?? product.price));
       if (name === undefined || unitPrice === undefined)
         throw new BadRequestException(
           `${line}: indica un producto, o el nombre y el precio`,
@@ -310,6 +348,8 @@ export class QuotesService {
         'account.city',
         'account.phone',
       ])
+      .leftJoin('quote.priceBook', 'priceBook')
+      .addSelect(['priceBook.id', 'priceBook.name'])
       .leftJoin('opportunity.contact', 'contact')
       .addSelect(['contact.id', 'contact.name', 'contact.email'])
       .where('quote.organizationId = :org', {

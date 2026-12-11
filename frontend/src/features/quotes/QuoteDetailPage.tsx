@@ -84,6 +84,7 @@ export function QuoteDetailPage() {
       <div className="flex flex-wrap gap-2">
         <Tag color={statusColor(q.status)}>{QUOTE_STATUS_LABELS[q.status]}</Tag>
         {q.validUntil && <Tag color="gray">Válida hasta {fmtDay(q.validUntil)}</Tag>}
+        {q.priceBook && <Tag color="gray">Precios: {q.priceBook.name}</Tag>}
         {q.opportunity?.contact && <Tag color="gray">Contacto: {q.opportunity.contact.name}</Tag>}
       </div>
 

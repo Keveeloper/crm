@@ -8,6 +8,7 @@ type AnyRecord = Record<string, unknown> & {
   owner?: { name: string } | null
   account?: { id: string; name: string } | null
   contact?: { id: string; name: string } | null
+  priceBook?: { id: string; name: string } | null
 }
 
 /** Valor legible de un campo. */
@@ -27,6 +28,15 @@ function fieldValue(field: FieldDef, record: AnyRecord): ReactNode {
         {record.contact.name}
       </Link>
     ) : null
+  }
+  if (field.type === 'pricebook') {
+    return record.priceBook ? (
+      <Link to={`/pricebooks/${record.priceBook.id}`} className="font-semibold text-brand hover:underline">
+        {record.priceBook.name}
+      </Link>
+    ) : (
+      'Precios base'
+    )
   }
   if (field.type === 'checkbox') return value ? '✅' : '❌'
   if (value === null || value === undefined || value === '') return null

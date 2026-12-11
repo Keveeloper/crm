@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -17,9 +16,9 @@ import {
 } from '../common/database/query.helpers.js';
 import {
   assertActiveUser,
+  assertContactOfAccount,
   assertRelatedExists,
 } from '../common/database/related-record.js';
-import { Contact } from '../contacts/contact.entity.js';
 import { HistoryService } from '../history/history.service.js';
 import {
   CreateOpportunityDto,
@@ -142,7 +141,12 @@ export class OpportunitiesService {
       dto.accountId,
       me.organizationId,
     );
-    await this.assertContact(dto.contactId, dto.accountId);
+    await assertContactOfAccount(
+      manager,
+      dto.contactId,
+      dto.accountId,
+      me.organizationId,
+    );
     await assertActiveUser(manager, dto.ownerId, me.organizationId);
     const opportunity = await this.insert(manager, {
       ...dto,
@@ -168,9 +172,11 @@ export class OpportunitiesService {
         me.organizationId,
       );
     if (dto.accountId || dto.contactId)
-      await this.assertContact(
+      await assertContactOfAccount(
+        this.repo.manager,
         dto.contactId !== undefined ? dto.contactId : before.contactId,
         accountId,
+        me.organizationId,
       );
     await assertActiveUser(this.repo.manager, dto.ownerId, me.organizationId);
 
@@ -259,22 +265,6 @@ export class OpportunitiesService {
     if (changed) changes.closedAt = closed ? new Date() : null;
     if (stage !== 'lost') changes.lostReason = null;
     return changes;
-  }
-
-  private async assertContact(
-    contactId: string | null | undefined,
-    accountId: string,
-  ) {
-    if (!contactId) return;
-    const exists = await this.repo.manager.existsBy(Contact, {
-      id: contactId,
-      accountId,
-      organizationId: this.auth.requireUser().organizationId,
-    });
-    if (!exists)
-      throw new BadRequestException(
-        'El contacto no pertenece a la cuenta de la oportunidad',
-      );
   }
 
   private translate(error: unknown) {

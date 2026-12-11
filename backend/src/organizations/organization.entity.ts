@@ -45,6 +45,10 @@ export class Organization {
   @Column({ type: 'int', default: 0, select: false })
   lastQuoteNumber?: number;
 
+  /** Último consecutivo de caso usado. */
+  @Column({ type: 'int', default: 0, select: false })
+  lastCaseNumber?: number;
+
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
 

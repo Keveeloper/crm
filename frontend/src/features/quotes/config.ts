@@ -4,6 +4,7 @@ import type { QuoteStatus } from '@/types/api'
 
 export const QUOTE_FIELD_LABELS: Record<string, string> = {
   status: 'Estado',
+  priceBookId: 'Lista de precios',
   validUntil: 'Válida hasta',
   notes: 'Notas',
   subtotal: 'Subtotal',

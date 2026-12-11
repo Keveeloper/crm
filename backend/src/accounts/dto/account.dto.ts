@@ -73,6 +73,11 @@ class AccountFieldsDto {
   @IsUUID()
   ownerId?: string | null;
 
+  /** Lista de precios de sus cotizaciones (null: precios base). */
+  @IsOptional()
+  @IsUUID()
+  priceBookId?: string | null;
+
   /** Id de la empresa en el sistema externo (ej. el SaaS). */
   @IsOptional()
   @IsString()

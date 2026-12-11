@@ -17,6 +17,7 @@ import {
 import { assertActiveUser } from '../common/database/related-record.js';
 import { DocumentsService } from '../documents/documents.service.js';
 import { HistoryService } from '../history/history.service.js';
+import { PriceBooksService } from '../pricebooks/price-books.service.js';
 import { Account } from './account.entity.js';
 import {
   CreateAccountDto,
@@ -34,6 +35,7 @@ export class AccountsService {
     private readonly history: HistoryService,
     private readonly activities: ActivitiesService,
     private readonly documents: DocumentsService,
+    private readonly priceBooks: PriceBooksService,
   ) {}
 
   async findAll({
@@ -92,6 +94,8 @@ export class AccountsService {
       withOwner(this.repo.createQueryBuilder('account'), 'account'),
       'account',
     )
+      .leftJoin('account.priceBook', 'priceBook')
+      .addSelect(['priceBook.id', 'priceBook.name'])
       .where('account.id = :id AND account.organizationId = :org', {
         id,
         org: this.auth.requireUser().organizationId,
@@ -117,6 +121,7 @@ export class AccountsService {
       }
     }
     await assertActiveUser(this.repo.manager, dto.ownerId, me.organizationId);
+    await this.priceBooks.findActive(dto.priceBookId);
     const account = await this.insert(this.repo.manager, {
       ...dto,
       ownerId:
@@ -133,6 +138,12 @@ export class AccountsService {
     const me = this.auth.requireUser();
     const before = await this.findOne(id);
     await assertActiveUser(this.repo.manager, dto.ownerId, me.organizationId);
+    const { priceBookId, ...fields } = dto;
+    const changesPriceBook =
+      priceBookId !== undefined && priceBookId !== before.priceBookId;
+    const priceBook = changesPriceBook
+      ? await this.priceBooks.findActive(priceBookId)
+      : before.priceBook;
     try {
       await this.repo.update(
         { id, organizationId: me.organizationId },
@@ -143,7 +154,12 @@ export class AccountsService {
         throw new ConflictException('Ya existe una cuenta con ese externalId');
       throw error;
     }
-    await this.history.recordChanges(ENTITY, before, dto);
+    // De la lista de precios se guarda el nombre, no el id.
+    const old = { ...before, priceBookId: before.priceBook?.name };
+    await this.history.recordChanges(ENTITY, old, {
+      ...fields,
+      priceBookId: priceBook?.name ?? null,
+    });
     return this.findOne(id);
   }
 
@@ -162,7 +178,7 @@ export class AccountsService {
     } catch (error) {
       if (isForeignKeyViolation(error)) {
         throw new ConflictException(
-          'La cuenta tiene contactos u oportunidades: elimínalos o muévelos primero',
+          'La cuenta tiene contactos, oportunidades o casos: elimínalos o muévelos primero',
         );
       }
       throw error;

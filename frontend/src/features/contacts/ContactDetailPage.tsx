@@ -9,6 +9,7 @@ import { formValuesOf } from '@/components/records/fields'
 import { RecordFormDialog } from '@/components/records/RecordFormDialog'
 import { Button } from '@/components/ui/button'
 import { ActivitiesPanel } from '@/features/activities/ActivitiesPanel'
+import { RelatedCases } from '@/features/cases/RelatedCases'
 import { AuditInfo, RecordHistory } from '@/features/history/RecordHistory'
 import { errorMessage } from '@/lib/api'
 import { useCan } from '@/stores/auth.store'
@@ -64,6 +65,7 @@ export function ContactDetailPage() {
           <Section title="Información del sistema">
             <AuditInfo record={c} />
           </Section>
+          <RelatedCases account={c.account} contactId={c.id} />
         </div>
         <div className="flex flex-col gap-5">
           <ActivitiesPanel relatedType="contacts" relatedId={c.id} canEdit={canEdit} />

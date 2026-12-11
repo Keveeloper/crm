@@ -49,8 +49,10 @@ src/
   activities/     tareas, llamadas, reuniones y notas de cualquier registro
   documents/      enlaces de Drive + checklist de documentos obligatorios
   products/       catálogo: precio sin IVA, IVA y tipo de cobro
+  pricebooks/     listas de precios: precios especiales por producto
   opportunities/  oportunidades: tablero por etapas, tipo Nueva venta / Renovación
   quotes/         cotizaciones: líneas, totales, estados y PDF
+  cases/          casos de servicio al cliente
   common/         AuditedEntity, permisos, paginación, helpers
   database/       configuración de TypeORM y migraciones
 ```
@@ -116,8 +118,31 @@ Si ese `externalId` ya existe responde **409**: el pago ya estaba registrado y n
 - Solo se edita en borrador. `PATCH /quotes/{id}/status` la pasa a `sent`, `accepted`, `rejected` o de nuevo `draft`.
 - Al aceptarla, el valor de la oportunidad pasa a ser el de la cotización sin IVA. Solo puede haber una aceptada por oportunidad.
 - `GET /quotes/{id}/pdf` genera el PDF con los datos de **Mi empresa** (menú del avatar).
-- La portada del PDF (título, módulos, beneficios, pasos) sale de la **Propuesta para el PDF** del producto. Al enviar la cotización se guarda una copia: cambiar el producto no altera lo ya enviado.
+- La portada del PDF (título, módulos, beneficios, pasos) sale de la **Propuesta para el PDF** del producto. Al enviar la cotización se guarda una copia: cambiar el producto no altera lo ya enviado. Si se envió sin propuesta, usa la actual del producto.
+- El PDF usa los colores y la fuente de la interfaz (`quote-pdf.theme.ts`): si cambian en `index.css`, cámbialos también ahí.
 - Cada línea tiene `billingPeriod` (`one_time`, `monthly`, `yearly`; por defecto el del producto) y `condition`, el texto de la columna Condición.
+
+### Listas de precios
+
+- Una lista guarda precios especiales por producto; los productos que no están en ella se cotizan a su precio base.
+- Se asigna a la cuenta (`priceBookId`) y sus cotizaciones nuevas la toman. En `POST /quotes` se puede enviar otro `priceBookId`, o `null` para usar los precios base. Un `unitPrice` en la línea siempre manda.
+- `PUT /api/v1/pricebooks/{id}/entries` reemplaza todos los precios de la lista. Cambiar o borrar una lista no altera lo ya cotizado.
+
+### Crear un caso desde el SaaS
+
+La API Key necesita el permiso **Casos** (las nuevas ya lo traen; a las creadas antes hay que dárselo). `externalId` es el id del ticket:
+
+```http
+POST /api/v1/cases
+Authorization: Bearer crm_<id>_<secreto>
+Content-Type: application/json
+
+{ "subject": "No genera el manifiesto", "accountId": "<id de la cuenta>", "type": "problem", "priority": "high", "origin": "saas", "externalId": "ticket-45" }
+```
+
+- Valores: `type` `question|problem|request|billing`, `priority` `low|medium|high|urgent`, `status` `new|in_progress|waiting|closed`.
+- Queda sin responsable hasta que alguien lo tome. Si ese `externalId` ya existe responde **409**.
+- `PATCH /cases/{id}` con `status: "closed"` y `resolution` lo cierra; cambiar el estado lo reabre.
 
 ## Despliegue
 
@@ -131,6 +156,6 @@ Variable: `VITE_API_URL=https://<tu-backend>.up.railway.app`. El archivo `public
 
 1. ✅ Base: auth, usuarios y permisos, API Keys, multi-tenant, auditoría e historial.
 2. ✅ Candidatos (API desde el SaaS + deduplicación), cuentas, contactos, actividades, documentos (URLs de Drive), conversión.
-3. ✅ Productos, oportunidades (kanban, tipo Nueva venta / Renovación), cotizaciones con PDF.
+3. ✅ Productos, oportunidades (kanban, tipo Nueva venta / Renovación), cotizaciones con PDF, listas de precios.
 4. Renovaciones automáticas desde el SaaS, webhooks.
-5. Informes personalizados, casos, dashboards, servidor MCP.
+5. ✅ Casos (servicio al cliente). Pendiente: informes personalizados, dashboards, servidor MCP.

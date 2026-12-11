@@ -3,10 +3,13 @@ import type { DataSourceOptions } from 'typeorm';
 import { Account } from '../accounts/account.entity.js';
 import { Activity } from '../activities/activity.entity.js';
 import { ApiKey } from '../api-keys/api-key.entity.js';
+import { SupportCase } from '../cases/case.entity.js';
 import { Contact } from '../contacts/contact.entity.js';
 import { CrmDocument } from '../documents/document.entity.js';
 import { Lead } from '../leads/lead.entity.js';
 import { Opportunity } from '../opportunities/opportunity.entity.js';
+import { PriceBookEntry } from '../pricebooks/price-book-entry.entity.js';
+import { PriceBook } from '../pricebooks/price-book.entity.js';
 import { Product } from '../products/product.entity.js';
 import { QuoteItem } from '../quotes/quote-item.entity.js';
 import { Quote } from '../quotes/quote.entity.js';
@@ -26,9 +29,12 @@ export const ENTITIES = [
   Activity,
   CrmDocument,
   Product,
+  PriceBook,
+  PriceBookEntry,
   Opportunity,
   Quote,
   QuoteItem,
+  SupportCase,
 ];
 
 const migrationsGlob = `${import.meta.dirname.replace(/\\/g, '/')}/migrations/*.js`;
