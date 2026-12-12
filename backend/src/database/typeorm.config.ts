@@ -3,6 +3,7 @@ import type { DataSourceOptions } from 'typeorm';
 import { Account } from '../accounts/account.entity.js';
 import { Activity } from '../activities/activity.entity.js';
 import { ApiKey } from '../api-keys/api-key.entity.js';
+import { CalendarShare } from '../calendar/calendar-share.entity.js';
 import { SupportCase } from '../cases/case.entity.js';
 import { Contact } from '../contacts/contact.entity.js';
 import { CrmDocument } from '../documents/document.entity.js';
@@ -27,6 +28,7 @@ export const ENTITIES = [
   Account,
   Contact,
   Activity,
+  CalendarShare,
   CrmDocument,
   Product,
   PriceBook,

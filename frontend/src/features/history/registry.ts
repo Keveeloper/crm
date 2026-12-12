@@ -1,4 +1,5 @@
 import { ACCOUNT_FIELD_LABELS, formatAccountHistory } from '@/features/accounts/config'
+import { EVENT_FIELD_LABELS, formatEventHistory } from '@/features/calendar/config'
 import { CASE_FIELD_LABELS, formatCaseHistory } from '@/features/cases/config'
 import { CONTACT_FIELD_LABELS, formatContactHistory } from '@/features/contacts/config'
 import { LEAD_FIELD_LABELS, formatLeadHistory } from '@/features/leads/config'
@@ -88,6 +89,7 @@ const REGISTRY: Partial<Record<AppModuleKey, HistoryConfig>> = {
     values: [TASK_STATUS_LABELS, TASK_PRIORITY_LABELS],
     nameKey: 'subject',
   },
+  calendar: { label: 'Evento', fields: EVENT_FIELD_LABELS, format: formatEventHistory, values: [], nameKey: 'subject' },
   users: { label: 'Usuario', fields: USER_FIELD_LABELS, format: formatUserHistory, values: [ROLE_LABELS] },
 }
 

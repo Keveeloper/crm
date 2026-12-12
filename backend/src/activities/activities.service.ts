@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -13,19 +14,25 @@ import {
   type RelatedType,
 } from '../common/database/related-record.js';
 import { assertPermission } from '../common/permissions/assert-permission.js';
+import { hasPermission } from '../common/permissions/permissions.js';
 import { HistoryService } from '../history/history.service.js';
 import {
   Activity,
+  type ActivityType,
   type TaskPriority,
   type TaskStatus,
 } from './activity.entity.js';
 import { CreateActivityDto, UpdateActivityDto } from './dto/activity.dto.js';
 
-/** Las tareas también llevan historial, con la misma clave de su módulo de permisos. */
-const TASKS = 'tasks';
+/** Módulo de cada tipo: define su permiso y la clave de su historial. */
+const MODULE_BY_TYPE = { task: 'tasks', meeting: 'calendar' } as const;
+const moduleOf = (type: ActivityType) =>
+  type === 'task' || type === 'meeting' ? MODULE_BY_TYPE[type] : null;
 
-/** Lo que el módulo de tareas agrega a una actividad. */
-interface TaskFields {
+const HOUR = 60 * 60 * 1000;
+
+/** Lo que los módulos de tareas y calendario agregan a una actividad. */
+interface ExtraFields {
   status?: TaskStatus;
   priority?: TaskPriority;
   relatedType?: RelatedType | null;
@@ -35,8 +42,8 @@ export type ActivityInput = Omit<
   CreateActivityDto,
   'relatedType' | 'relatedId'
 > &
-  TaskFields;
-export type ActivityChanges = UpdateActivityDto & TaskFields;
+  ExtraFields;
+export type ActivityChanges = UpdateActivityDto & ExtraFields;
 
 @Injectable()
 export class ActivitiesService {
@@ -87,7 +94,7 @@ export class ActivitiesService {
 
   async create(dto: ActivityInput) {
     const me = this.auth.requireUser();
-    await this.assertRelated(dto);
+    await this.assertRelated(dto, dto.type);
     await assertActiveUser(
       this.repo.manager,
       dto.assignedToId,
@@ -101,6 +108,7 @@ export class ActivitiesService {
     const activity = await this.repo.save(
       this.repo.create({
         ...data,
+        ...(dto.type === 'meeting' && this.meetingTimes(dto)),
         organizationId: me.organizationId,
         assignedToId:
           dto.assignedToId !== undefined
@@ -114,26 +122,29 @@ export class ActivitiesService {
         updatedById: me.id,
       }),
     );
-    if (activity.type === 'task')
-      await this.history.recordCreated(TASKS, activity);
+    const module = moduleOf(activity.type);
+    if (module) await this.history.recordCreated(module, activity);
     return this.findOne(activity.id);
   }
 
   async update(id: string, dto: ActivityChanges) {
     const me = this.auth.requireUser();
     const before = await this.findOne(id);
-    // Quien tiene la tarea asignada siempre puede trabajarla.
-    if (before.assignedToId !== me.id)
-      assertPermission(me, before.relatedType ?? TASKS, 'edit');
+    this.assertCanEdit(before);
     if (dto.relatedType !== undefined || dto.relatedId !== undefined)
-      await this.assertRelated(dto, before);
+      await this.assertRelated(dto, before.type, before);
     await assertActiveUser(
       this.repo.manager,
       dto.assignedToId,
       me.organizationId,
     );
 
-    const { completed, ...changes } = dto;
+    const { completed, ...data } = dto;
+    const moved = dto.dueAt !== undefined || dto.endAt !== undefined;
+    const changes = {
+      ...data,
+      ...(before.type === 'meeting' && moved && this.meetingTimes(dto, before)),
+    };
     const status = dto.status ?? this.statusFrom(completed, before.status);
     await this.repo.update(
       { id, organizationId: me.organizationId },
@@ -145,17 +156,31 @@ export class ActivitiesService {
         updatedById: me.id,
       },
     );
-    if (before.type === 'task')
-      await this.recordTaskChanges(before, { ...changes, status });
+    const module = moduleOf(before.type);
+    if (module)
+      await this.recordChanges(module, before, { ...changes, status });
     return this.findOne(id);
   }
 
   async remove(id: string) {
     const me = this.auth.requireUser();
-    const { relatedType } = await this.findOne(id);
-    if (relatedType) assertPermission(me, relatedType, 'edit');
-    else assertPermission(me, TASKS, 'delete');
+    const activity = await this.findOne(id);
+    if (activity.type === 'meeting') this.assertCanEdit(activity);
+    else if (activity.relatedType)
+      assertPermission(me, activity.relatedType, 'edit');
+    else assertPermission(me, 'tasks', 'delete');
     await this.repo.delete({ id, organizationId: me.organizationId });
+  }
+
+  /** Quien la tiene asignada siempre puede trabajarla; los demás, según el registro relacionado. */
+  canEdit(activity: Activity): boolean {
+    const me = this.auth.requireUser();
+    if (activity.assignedToId === me.id) return true;
+    if (activity.relatedType)
+      return hasPermission(me, activity.relatedType, 'edit');
+    // Un evento sin registro es personal: aparte de su responsable, solo lo cambia quien lo creó.
+    if (activity.type === 'meeting') return activity.createdById === me.id;
+    return hasPermission(me, 'tasks', 'edit');
   }
 
   /** Mueve las actividades de un registro a otro (al convertir un candidato). */
@@ -178,8 +203,38 @@ export class ActivitiesService {
 
   // ---------- Internos ----------
 
-  /** El registro relacionado debe existir y poderse editar. Sin registro, es una tarea general. */
-  private async assertRelated(dto: TaskFields, before?: Activity) {
+  private assertCanEdit(activity: Activity) {
+    if (!this.canEdit(activity))
+      throw new ForbiddenException('No tienes permiso para esta acción');
+  }
+
+  /**
+   * Inicio y fin de un evento. Sin fin dura una hora; si solo se mueve el inicio,
+   * conserva su duración.
+   */
+  private meetingTimes(dto: ActivityChanges, before?: Activity) {
+    const start = dto.dueAt !== undefined ? dto.dueAt : before?.dueAt;
+    if (!start) return { dueAt: null, endAt: null };
+    const duration =
+      before?.dueAt && before.endAt
+        ? before.endAt.getTime() - before.dueAt.getTime()
+        : HOUR;
+    const endAt =
+      dto.endAt ??
+      new Date(start.getTime() + (dto.endAt === null ? HOUR : duration));
+    if (endAt <= start)
+      throw new BadRequestException(
+        'El evento debe terminar después de empezar',
+      );
+    return { dueAt: start, endAt };
+  }
+
+  /** El registro relacionado debe existir y poderse editar. Las tareas y eventos pueden no tenerlo. */
+  private async assertRelated(
+    dto: ExtraFields,
+    type: ActivityType,
+    before?: Activity,
+  ) {
     const me = this.auth.requireUser();
     const { relatedType, relatedId } = dto;
     if (!relatedType !== !relatedId)
@@ -190,7 +245,8 @@ export class ActivitiesService {
       relatedType === before.relatedType
     )
       return;
-    assertPermission(me, relatedType ?? TASKS, 'edit');
+    const module = relatedType ?? moduleOf(type);
+    if (module) assertPermission(me, module, 'edit');
     if (relatedType && relatedId)
       await assertRelatedExists(
         this.repo.manager,
@@ -208,7 +264,11 @@ export class ActivitiesService {
   }
 
   /** En el historial, el registro relacionado se guarda por su nombre. */
-  private async recordTaskChanges(before: Activity, changes: ActivityChanges) {
+  private async recordChanges(
+    module: string,
+    before: Activity,
+    changes: ActivityChanges,
+  ) {
     const { relatedType, relatedId, ...rest } = changes;
     const fields: Record<string, unknown> = { ...rest };
     const old: Record<string, unknown> & Activity = { ...before };
@@ -220,7 +280,7 @@ export class ActivitiesService {
       old.related = names.get(before.relatedId ?? '') ?? null;
       fields.related = names.get(relatedId ?? '') ?? null;
     }
-    await this.history.recordChanges(TASKS, old, fields);
+    await this.history.recordChanges(module, old, fields);
   }
 
   private async findOne(id: string) {

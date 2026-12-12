@@ -109,6 +109,7 @@ export function DashboardPage() {
 function MyTasks() {
   const activities = useMyActivities()
   const canTasks = useCan('tasks')
+  const canCalendar = useCan('calendar')
 
   return (
     <Section
@@ -127,6 +128,7 @@ function MyTasks() {
       <ul>
         {activities.data?.map((a) => {
           const overdue = isOverdue(a)
+          const href = a.type === 'task' ? canTasks && `/tasks/${a.id}` : canCalendar && `/calendar/${a.id}`
           return (
             <li key={a.id} className="flex gap-3 border-t border-[#F0F1F4] px-5 py-3">
               {a.type === 'task' ? (
@@ -135,8 +137,8 @@ function MyTasks() {
                 <Users className="mt-0.5 size-5 flex-none text-muted-foreground" />
               )}
               <div className="min-w-0">
-                {a.type === 'task' && canTasks ? (
-                  <Link to={`/tasks/${a.id}`} className="font-semibold hover:text-brand hover:underline">
+                {href ? (
+                  <Link to={href} className="font-semibold hover:text-brand hover:underline">
                     {a.subject}
                   </Link>
                 ) : (

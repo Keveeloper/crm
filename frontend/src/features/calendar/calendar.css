@@ -1,0 +1,14 @@
+/* Colores del CRM para FullCalendar (los demás son los del tema "classic"). */
+.crm-calendar {
+  --fc-classic-primary: var(--brand);
+  --fc-classic-background: var(--card);
+  --fc-classic-foreground: var(--foreground);
+  --fc-classic-muted-foreground: var(--muted-foreground);
+  --fc-classic-border: #eef0f3;
+  --fc-classic-muted: #f5f7fa;
+  --fc-classic-strong: #eef0f3;
+  --fc-classic-today: #e6eff880;
+  --fc-classic-highlight: #d6e4f380;
+  --fc-classic-now: var(--destructive);
+  font-size: 13px;
+}

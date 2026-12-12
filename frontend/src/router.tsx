@@ -5,6 +5,8 @@ import { ApiKeysPage } from '@/features/api-keys/ApiKeysPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RegisterPage } from '@/features/auth/RegisterPage'
 import { AdminOnly, Guard, GuestOnly, RequireAuth } from '@/features/auth/RequireAuth'
+import { EventDetailPage } from '@/features/calendar/EventDetailPage'
+import { LazyCalendarPage } from '@/features/calendar/LazyCalendarPage'
 import { CaseDetailPage } from '@/features/cases/CaseDetailPage'
 import { CasesPage } from '@/features/cases/CasesPage'
 import { ContactDetailPage } from '@/features/contacts/ContactDetailPage'
@@ -32,6 +34,7 @@ import type { AppModuleKey } from '@/types/api'
 /** Registros con historial completo en /<módulo>/:id/history. */
 const WITH_HISTORY: AppModuleKey[] = [
   'tasks',
+  'calendar',
   'leads',
   'accounts',
   'contacts',
@@ -62,6 +65,8 @@ export const router = createBrowserRouter([
           { path: 'users/:id', element: <Guard module="users"><UserDetailPage /></Guard> },
           { path: 'tasks', element: <Guard module="tasks"><TasksPage /></Guard> },
           { path: 'tasks/:id', element: <Guard module="tasks"><TaskDetailPage /></Guard> },
+          { path: 'calendar', element: <Guard module="calendar"><LazyCalendarPage /></Guard> },
+          { path: 'calendar/:id', element: <Guard module="calendar"><EventDetailPage /></Guard> },
           { path: 'leads', element: <Guard module="leads"><LeadsPage /></Guard> },
           { path: 'leads/:id', element: <Guard module="leads"><LeadDetailPage /></Guard> },
           { path: 'accounts', element: <Guard module="accounts"><AccountsPage /></Guard> },

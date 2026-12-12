@@ -5,6 +5,7 @@
 export const APP_MODULES = [
   'dashboard',
   'tasks',
+  'calendar',
   'leads',
   'accounts',
   'contacts',
@@ -46,9 +47,11 @@ const SALES_MODULES: AppModuleKey[] = [
   'opportunities',
   'quotes',
 ];
+/** Trabajo del día a día: cada quien maneja lo suyo por completo. */
+const PERSONAL_MODULES: AppModuleKey[] = ['tasks', 'calendar'];
 const INTEGRATION_MODULES: AppModuleKey[] = [
   ...SALES_MODULES,
-  'tasks',
+  ...PERSONAL_MODULES,
   'products',
   'cases',
 ];
@@ -64,7 +67,7 @@ export function permissionsForRole(role: Role): Permissions {
       case 'sales':
         result[module] = SALES_MODULES.includes(module)
           ? p(true, true, false)
-          : module === 'tasks'
+          : PERSONAL_MODULES.includes(module)
             ? p(true, true, true)
             : module === 'users'
               ? p(false, false, false)
@@ -72,7 +75,7 @@ export function permissionsForRole(role: Role): Permissions {
         break;
       case 'support':
         result[module] =
-          module === 'cases' || module === 'tasks'
+          module === 'cases' || PERSONAL_MODULES.includes(module)
             ? p(true, true, true)
             : ['dashboard', 'accounts', 'contacts'].includes(module)
               ? p(true, false, false)

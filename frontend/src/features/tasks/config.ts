@@ -5,7 +5,7 @@ import { TASK_PRIORITY_LABELS, TASK_STATUS_LABELS, optionsOf } from '@/lib/label
 import type { Activity, TaskPriority, TaskStatus } from '@/types/api'
 
 /** Una tarea es una actividad: lo que cambia aquí se ve en el panel "Actividad" del registro, y al revés. */
-export const tasksApi = createCrudHooks<Activity, Record<string, unknown>>('tasks', ['activities'])
+export const tasksApi = createCrudHooks<Activity, Record<string, unknown>>('tasks', ['activities', 'calendar'])
 
 export const TASK_PATH: readonly TaskStatus[] = ['pending', 'in_progress', 'completed']
 

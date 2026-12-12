@@ -145,7 +145,10 @@ export function RecordFormDialog({
           <Controller
             control={form.control}
             name={field.key}
-            render={({ field: f }) => <UserPicker id={id} value={f.value as string | null} onChange={f.onChange} />}
+            rules={rules}
+            render={({ field: f }) => (
+              <UserPicker id={id} value={f.value as string | null} onChange={f.onChange} allowEmpty={!field.required} />
+            )}
           />
         )
       case 'account':

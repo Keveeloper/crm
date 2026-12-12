@@ -23,7 +23,7 @@ export type TaskPriority = (typeof TASK_PRIORITIES)[number];
  * Actividad ligada a un registro (candidato, cuenta, caso…):
  * - task: tarea con fecha límite, estado y prioridad; puede no tener registro relacionado
  * - call: llamada registrada
- * - meeting: reunión / demo con fecha de inicio y fin
+ * - meeting: evento del calendario (reunión, demo) con inicio y fin; tampoco exige registro
  * - note: nota libre
  */
 @Entity('activities')
@@ -45,6 +45,10 @@ export class Activity extends AuditedEntity {
   /** Fin de la reunión. */
   @Column({ type: 'timestamptz', nullable: true })
   endAt: Date | null;
+
+  /** Lugar o enlace de la reunión. */
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  location: string | null;
 
   /** Cuándo se completó. Siempre va de la mano con `status`. */
   @Column({ type: 'timestamptz', nullable: true })

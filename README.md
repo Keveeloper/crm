@@ -48,6 +48,7 @@ src/
   contacts/       contactos de cada cuenta
   activities/     tareas, llamadas, reuniones y notas de cualquier registro
   tasks/          lista general de tareas (son las actividades de tipo `task`)
+  calendar/       calendario: eventos (actividades de tipo `meeting`) y con quién se comparte
   documents/      enlaces de Drive + checklist de documentos obligatorios
   products/       catálogo: precio sin IVA, IVA y tipo de cobro
   pricebooks/     listas de precios: precios especiales por producto
@@ -156,6 +157,15 @@ Content-Type: application/json
 - Cada quien ve las tareas generales, las de los registros que puede ver y las que tiene asignadas. Para editarlas necesita, además del permiso **Tareas**, poder editar el registro relacionado o tenerla asignada.
 - Las API Keys nuevas ya traen el permiso **Tareas**; a las creadas antes hay que dárselo.
 
+### Calendario
+
+- `GET /api/v1/calendar?from=…&to=…` (máximo 100 días) devuelve los eventos y las tareas con fecha del usuario y de quienes le comparten su calendario.
+- `POST /api/v1/calendar` exige `subject` y `dueAt` (inicio). Sin `endAt` dura una hora. Acepta `location`, `description`, `relatedType` con `relatedId` y `assignedToId`, el dueño del calendario (obligatorio si se usa una API Key).
+- Son las mismas reuniones del panel "Actividad" de cada registro. Al mover solo el inicio, el evento conserva su duración.
+- `PUT /api/v1/calendar/shares` con `userIds` define quiénes ven mi calendario (reemplaza la lista). Es de solo lectura y en un solo sentido: para verse entre los dos, cada uno comparte el suyo.
+- Quien ve un calendario compartido no ve el registro relacionado si no tiene permiso sobre él.
+- Las API Keys nuevas ya traen el permiso **Calendario**; a las creadas antes hay que dárselo.
+
 ## Despliegue
 
 **Railway (backend + Postgres):** servicio con *Root Directory* `backend/` (usa el `Dockerfile`), más un Postgres.
@@ -167,7 +177,7 @@ Variable: `VITE_API_URL=https://<tu-backend>.up.railway.app`. El archivo `public
 ## Fases
 
 1. ✅ Base: auth, usuarios y permisos, API Keys, multi-tenant, auditoría e historial.
-2. ✅ Candidatos (API desde el SaaS + deduplicación), cuentas, contactos, actividades, tareas, documentos (URLs de Drive), conversión.
+2. ✅ Candidatos (API desde el SaaS + deduplicación), cuentas, contactos, actividades, tareas, calendario, documentos (URLs de Drive), conversión.
 3. ✅ Productos, oportunidades (kanban, tipo Nueva venta / Renovación), cotizaciones con PDF, listas de precios.
 4. Renovaciones automáticas desde el SaaS, webhooks.
 5. ✅ Casos (servicio al cliente). Pendiente: informes personalizados, dashboards, servidor MCP.

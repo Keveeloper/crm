@@ -11,8 +11,8 @@ export const ROLE_LABELS: Record<Role, string> = {
 
 export const ROLE_DESCRIPTIONS: Record<Role, string> = {
   admin: 'Acceso total, incluida la gestión de usuarios y permisos.',
-  sales: 'Gestiona candidatos, cuentas, contactos, oportunidades, cotizaciones y tareas. Consulta el resto.',
-  support: 'Gestiona casos y tareas. Consulta cuentas y contactos.',
+  sales: 'Gestiona candidatos, cuentas, contactos, oportunidades, cotizaciones, tareas y calendario. Consulta el resto.',
+  support: 'Gestiona casos, tareas y calendario. Consulta cuentas y contactos.',
   readonly: 'Puede ver todos los módulos de ventas sin modificar nada.',
   custom: 'Permisos definidos módulo por módulo.',
   integration: 'Usuario técnico de una API Key.',
@@ -53,6 +53,7 @@ export const initials = (name?: string) =>
 export const MODULE_LABELS: Record<AppModuleKey, string> = {
   dashboard: 'Inicio',
   tasks: 'Tareas',
+  calendar: 'Calendario',
   leads: 'Candidatos',
   accounts: 'Cuentas',
   contacts: 'Contactos',

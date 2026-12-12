@@ -3,6 +3,7 @@
 export const APP_MODULES = [
   'dashboard',
   'tasks',
+  'calendar',
   'leads',
   'accounts',
   'contacts',
@@ -168,6 +169,8 @@ export interface Activity extends Audited {
   description: string | null
   dueAt: string | null
   endAt: string | null
+  /** Lugar o enlace de la reunión. */
+  location: string | null
   completedAt: string | null
   status: TaskStatus
   priority: TaskPriority
@@ -177,6 +180,19 @@ export interface Activity extends Audited {
   relatedName?: string | null
   assignedToId: string | null
   assignedTo?: UserRef | null
+}
+
+/** Evento o tarea del calendario, propio o compartido. */
+export interface CalendarItem extends Activity {
+  canEdit: boolean
+  canOpen: boolean
+}
+
+export interface CalendarShares {
+  /** A quiénes les comparto mi calendario. */
+  sharedWith: UserRef[]
+  /** Quiénes me comparten el suyo. */
+  sharedWithMe: UserRef[]
 }
 
 export type DocumentType = 'rut' | 'chamber_of_commerce' | 'legal_rep_id' | 'contract' | 'other'

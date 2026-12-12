@@ -28,11 +28,12 @@ export function useMyActivities() {
   })
 }
 
-/** Crear, actualizar y borrar refrescan todas las listas de actividades y el módulo de tareas. */
+/** Crear, actualizar y borrar refrescan todas las listas de actividades y los módulos de tareas y calendario. */
 export function useActivityMutations() {
   const queryClient = useQueryClient()
   const onSuccess = () => {
-    for (const queryKey of [['activities'], ['tasks'], ['history', 'tasks']]) queryClient.invalidateQueries({ queryKey })
+    for (const queryKey of [['activities'], ['tasks'], ['calendar'], ['history', 'tasks'], ['history', 'calendar']])
+      queryClient.invalidateQueries({ queryKey })
   }
   return {
     create: useMutation({

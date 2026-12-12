@@ -63,7 +63,7 @@ function fieldValue(field: FieldDef, record: AnyRecord): ReactNode {
   if (field.type === 'tel') {
     return <a href={`tel:${value}`} className="text-brand hover:underline">{String(value)}</a>
   }
-  if (field.type === 'url' || field.key === 'website') {
+  if (field.type === 'url' || field.key === 'website' || (field.key === 'location' && /^https?:\/\//.test(value as string))) {
     const href = String(value).startsWith('http') ? String(value) : `https://${value}`
     return (
       <a href={href} target="_blank" rel="noreferrer" className="break-all text-brand hover:underline">

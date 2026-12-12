@@ -33,6 +33,12 @@ export class ActivityFieldsDto {
   @IsDate()
   endAt?: Date | null;
 
+  /** Lugar o enlace de la reunión. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  location?: string | null;
+
   /** Por defecto, quien la crea. */
   @IsOptional()
   @IsUUID()

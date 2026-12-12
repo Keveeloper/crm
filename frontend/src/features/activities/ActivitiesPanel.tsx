@@ -31,6 +31,7 @@ export function ActivitiesPanel({
   const activities = useActivities(relatedType, relatedId)
   const { remove } = useActivityMutations()
   const canTasks = useCan('tasks')
+  const canCalendar = useCan('calendar')
 
   return (
     <Section title="Actividad" aside={<span className="text-[13px] text-muted-foreground">{activities.data?.length ?? 0}</span>}>
@@ -40,6 +41,7 @@ export function ActivitiesPanel({
         {activities.data?.map((a) => {
           const Icon = ICONS[a.type]
           const overdue = isOverdue(a)
+          const href = a.type === 'task' && canTasks ? `/tasks/${a.id}` : a.type === 'meeting' && canCalendar ? `/calendar/${a.id}` : null
           const subjectClass = cn('font-semibold', a.type === 'task' && a.completedAt && 'text-muted-foreground line-through')
           return (
             <li key={a.id} className="group flex gap-3 border-t border-[#F0F1F4] px-5 py-3">
@@ -50,8 +52,8 @@ export function ActivitiesPanel({
               )}
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-baseline gap-x-2">
-                  {a.type === 'task' && canTasks ? (
-                    <Link to={`/tasks/${a.id}`} className={cn(subjectClass, 'hover:text-brand hover:underline')}>
+                  {href ? (
+                    <Link to={href} className={cn(subjectClass, 'hover:text-brand hover:underline')}>
                       {a.subject}
                     </Link>
                   ) : (
@@ -160,7 +162,7 @@ function NewActivityForm({ relatedType, relatedId }: { relatedType: RelatedType;
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1 text-[13px] font-semibold text-[#374151]">
             {type === 'task' ? 'Fecha límite' : 'Fecha y hora'}
-            <Input type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} />
+            <Input type="datetime-local" required={type === 'meeting'} value={dueAt} onChange={(e) => setDueAt(e.target.value)} />
           </label>
           <label className="flex flex-col gap-1 text-[13px] font-semibold text-[#374151]">
             Asignada a
