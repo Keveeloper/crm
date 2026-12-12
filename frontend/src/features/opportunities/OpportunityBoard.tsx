@@ -10,6 +10,7 @@ import { fmtDay, fmtMoney } from '@/lib/format'
 import { OPPORTUNITY_TYPE_LABELS, STAGE_LABELS } from '@/lib/labels'
 import { cn } from '@/lib/utils'
 import type { BoardColumn, Opportunity, OpportunityStage } from '@/types/api'
+import { toastStageError } from './config'
 import { LostDialog } from './LostDialog'
 
 const COLUMN_COLORS: Record<OpportunityStage, string> = {
@@ -55,9 +56,9 @@ export function OpportunityBoard({ params, canEdit }: { params: ListParams; canE
       if (previous) queryClient.setQueryData(queryKey, moveCard(previous, card, stage))
       return { previous }
     },
-    onError: (e, _vars, context) => {
+    onError: (e, { stage }, context) => {
       queryClient.setQueryData(queryKey, context?.previous)
-      toast.error(errorMessage(e))
+      toastStageError(e, stage)
     },
     onSuccess: (_data, { stage }) => {
       if (stage === 'won') toast.success('¡Oportunidad ganada! 🎉')

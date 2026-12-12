@@ -1,10 +1,20 @@
+import { AxiosError } from 'axios'
+import { toast } from 'sonner'
 import type { FieldSection } from '@/components/records/fields'
+import { errorMessage } from '@/lib/api'
 import { createCrudHooks } from '@/lib/crud'
 import { fmtDateTime, fmtDay, fmtMoney } from '@/lib/format'
 import { OPPORTUNITY_TYPE_LABELS, STAGE_LABELS, optionsOf } from '@/lib/labels'
-import type { Opportunity } from '@/types/api'
+import type { Opportunity, OpportunityStage } from '@/types/api'
 
 export const opportunitiesApi = createCrudHooks<Opportunity, Record<string, unknown>>('opportunities')
+
+/** Alerta cuando la API no deja cambiar la etapa (409: falta la cotización aceptada para ganarla). */
+export function toastStageError(error: unknown, stage: OpportunityStage) {
+  if (stage === 'won' && error instanceof AxiosError && error.response?.status === 409)
+    toast.warning('Todavía no se puede cerrar como ganada', { description: `${errorMessage(error)}.` })
+  else toast.error(errorMessage(error))
+}
 
 /** Etapas de la ruta; "Perdida" se marca aparte porque pide el motivo. */
 export const STAGE_PATH = ['qualify', 'present', 'propose', 'negotiate', 'won'] as const

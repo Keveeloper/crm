@@ -21,6 +21,7 @@ import {
   OPPORTUNITY_SECTIONS,
   STAGE_PATH,
   opportunitiesApi,
+  toastStageError,
 } from './config'
 import { LostDialog } from './LostDialog'
 
@@ -48,7 +49,7 @@ export function OpportunityDetailPage() {
         onSuccess: () => {
           if (stage === 'won') toast.success('¡Oportunidad ganada! 🎉')
         },
-        onError: (e) => toast.error(errorMessage(e)),
+        onError: (e) => toastStageError(e, stage),
       },
     )
 

@@ -2,6 +2,9 @@ import { fmtDay, fmtMoney } from '@/lib/format'
 import { QUOTE_STATUS_LABELS } from '@/lib/labels'
 import type { QuoteStatus } from '@/types/api'
 
+/** Pasos de la barra de estado; "Rechazada" va aparte, como en oportunidades. */
+export const QUOTE_PATH: readonly QuoteStatus[] = ['draft', 'sent', 'accepted']
+
 export const QUOTE_FIELD_LABELS: Record<string, string> = {
   status: 'Estado',
   priceBookId: 'Lista de precios',

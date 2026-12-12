@@ -20,6 +20,7 @@ import {
   assertRelatedExists,
 } from '../common/database/related-record.js';
 import { HistoryService } from '../history/history.service.js';
+import { Quote } from '../quotes/quote.entity.js';
 import {
   CreateOpportunityDto,
   ListOpportunitiesQueryDto,
@@ -28,6 +29,7 @@ import {
 import {
   OPPORTUNITY_STAGES,
   Opportunity,
+  type OpportunityType,
   STAGE_PROBABILITY,
   isClosedStage,
 } from './opportunity.entity.js';
@@ -148,6 +150,7 @@ export class OpportunitiesService {
       me.organizationId,
     );
     await assertActiveUser(manager, dto.ownerId, me.organizationId);
+    if (dto.stage === 'won') await this.assertCanWin(dto.type);
     const opportunity = await this.insert(manager, {
       ...dto,
       ownerId:
@@ -179,6 +182,9 @@ export class OpportunitiesService {
         me.organizationId,
       );
     await assertActiveUser(this.repo.manager, dto.ownerId, me.organizationId);
+
+    if (dto.stage === 'won' && before.stage !== 'won')
+      await this.assertCanWin(dto.type ?? before.type, id);
 
     const changes = { ...dto, ...this.stageChanges(dto, before) };
     try {
@@ -250,6 +256,26 @@ export class OpportunitiesService {
   }
 
   // ---------- Internos ----------
+
+  /**
+   * 409 si no tiene una cotización aceptada. Las renovaciones que registra una integración
+   * no la necesitan: el SaaS las crea cuando ya están pagadas.
+   */
+  private async assertCanWin(type?: OpportunityType, id?: string) {
+    const me = this.auth.requireUser();
+    if (me.type === 'integration' && type === 'renewal') return;
+    const hasAcceptedQuote =
+      !!id &&
+      (await this.repo.manager.existsBy(Quote, {
+        opportunityId: id,
+        organizationId: me.organizationId,
+        status: 'accepted',
+      }));
+    if (!hasAcceptedQuote)
+      throw new ConflictException(
+        'La oportunidad necesita al menos una cotización aceptada',
+      );
+  }
 
   /** Probabilidad, fecha de cierre y motivo de pérdida que corresponden a la etapa. */
   private stageChanges(

@@ -112,10 +112,12 @@ Content-Type: application/json
 
 Si ese `externalId` ya existe responde **409**: el pago ya estaba registrado y no se duplica.
 
+Solo las renovaciones (`type: "renewal"`) creadas con una API Key pueden quedar ganadas sin cotización. En los demás casos, pasar una oportunidad a `won` exige al menos una cotización **aceptada**; si no la tiene, responde **409**.
+
 ### Cotizaciones
 
 - `POST /api/v1/quotes` con `opportunityId` e `items` (`productId`, o `name` y `unitPrice`). El número (`COT-0001`) es consecutivo por empresa.
-- Solo se edita en borrador. `PATCH /quotes/{id}/status` la pasa a `sent`, `accepted`, `rejected` o de nuevo `draft`.
+- Solo se edita en borrador. `PATCH /quotes/{id}/status` la pasa a `sent`, `accepted`, `rejected` o de nuevo `draft` (para rechazarla, primero debe estar enviada).
 - Al aceptarla, el valor de la oportunidad pasa a ser el de la cotización sin IVA. Solo puede haber una aceptada por oportunidad.
 - `GET /quotes/{id}/pdf` genera el PDF con los datos de **Mi empresa** (menú del avatar).
 - La portada del PDF (título, módulos, beneficios, pasos) sale de la **Propuesta para el PDF** del producto. Al enviar la cotización se guarda una copia: cambiar el producto no altera lo ya enviado. Si se envió sin propuesta, usa la actual del producto.

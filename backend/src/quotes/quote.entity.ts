@@ -29,8 +29,8 @@ export type QuoteProposal = Proposal & { position: number };
 export const QUOTE_TRANSITIONS: Record<QuoteStatus, QuoteStatus[]> = {
   draft: ['sent', 'accepted'],
   sent: ['draft', 'accepted', 'rejected'],
-  accepted: ['draft'],
-  rejected: ['draft'],
+  accepted: ['draft', 'sent'],
+  rejected: ['draft', 'sent'],
 };
 
 const money = {
