@@ -41,7 +41,7 @@ class OpportunityFieldsDto {
   @Max(100)
   probability?: number;
 
-  /** Valor sin IVA. */
+  /** Valor sin IVA. Con una cotización sincronizada no se puede cambiar: lo define ella. */
   @OptionalNotNull()
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)

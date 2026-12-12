@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ArrowLeft, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
@@ -11,15 +11,21 @@ import { StatusPath } from '@/components/records/StatusPath'
 import { Button } from '@/components/ui/button'
 import { ActivitiesPanel } from '@/features/activities/ActivitiesPanel'
 import { AuditInfo, RecordHistory } from '@/features/history/RecordHistory'
-import { quotesApi, useNewQuote } from '@/features/quotes/api'
+import { quotesApi, useNewQuote, useQuoteSync } from '@/features/quotes/api'
+import { isSynced } from '@/features/quotes/config'
+import { LineItemsTable } from '@/features/quotes/LineItemsTable'
+import { QuoteTotals } from '@/features/quotes/QuoteTotals'
+import { SyncedTag } from '@/features/quotes/SyncedTag'
+import { totalsOf } from '@/features/quotes/totals'
 import { errorMessage } from '@/lib/api'
 import { fmtDateTime, fmtDay, fmtMoney } from '@/lib/format'
 import { OPPORTUNITY_TYPE_LABELS, QUOTE_STATUS_LABELS, STAGE_LABELS, statusColor } from '@/lib/labels'
 import { useCan } from '@/stores/auth.store'
-import type { OpportunityStage } from '@/types/api'
+import type { Opportunity, OpportunityStage } from '@/types/api'
 import {
   OPPORTUNITY_SECTIONS,
   STAGE_PATH,
+  SYNCED_OPPORTUNITY_SECTIONS,
   opportunitiesApi,
   toastStageError,
 } from './config'
@@ -41,6 +47,7 @@ export function OpportunityDetailPage() {
   if (opportunity.isPending) return <p className="text-muted-foreground">Cargando…</p>
   if (opportunity.isError) return <p className="text-destructive">{errorMessage(opportunity.error)}</p>
   const o = opportunity.data
+  const formSections = o.syncedQuoteId ? SYNCED_OPPORTUNITY_SECTIONS : OPPORTUNITY_SECTIONS
 
   const setStage = (stage: OpportunityStage, lostReason?: string | null) =>
     update.mutate(
@@ -123,6 +130,7 @@ export function OpportunityDetailPage() {
         </div>
         <div className="flex flex-col gap-5">
           {canViewQuotes && <OpportunityQuotes opportunityId={o.id} />}
+          <OpportunityProducts opportunity={o} />
           <ActivitiesPanel relatedType="opportunities" relatedId={o.id} canEdit={canEdit} />
           <RecordHistory entityType="opportunities" recordId={o.id} />
         </div>
@@ -133,8 +141,8 @@ export function OpportunityDetailPage() {
           open
           onOpenChange={setEditing}
           title="Editar oportunidad"
-          sections={OPPORTUNITY_SECTIONS}
-          initialValues={formValuesOf(OPPORTUNITY_SECTIONS, o as unknown as Record<string, unknown>)}
+          sections={formSections}
+          initialValues={formValuesOf(formSections, o as unknown as Record<string, unknown>)}
           initialLabels={{ accountId: o.account?.name }}
           onSubmit={async (values) => {
             await update.mutateAsync(values)
@@ -175,11 +183,41 @@ export function OpportunityDetailPage() {
   )
 }
 
+/** Productos que se venden: los de la cotización sincronizada. */
+function OpportunityProducts({ opportunity }: { opportunity: Opportunity }) {
+  const { items = [], syncedQuote } = opportunity
+  return (
+    <Section
+      title="Productos"
+      aside={
+        syncedQuote && (
+          <Link to={`/quotes/${syncedQuote.id}`} className="text-[13px] font-semibold text-brand hover:underline">
+            De {syncedQuote.number}
+          </Link>
+        )
+      }
+    >
+      {items.length === 0 ? (
+        <p className="px-5 pb-5 text-muted-foreground">
+          {syncedQuote ? 'La cotización sincronizada no tiene productos.' : 'Sincroniza una cotización para traer aquí sus productos y su valor.'}
+        </p>
+      ) : (
+        <>
+          <LineItemsTable items={items} />
+          <QuoteTotals totals={totalsOf(items)} />
+        </>
+      )}
+    </Section>
+  )
+}
+
 /** Lista relacionada "Cotizaciones". */
 function OpportunityQuotes({ opportunityId }: { opportunityId: string }) {
   const quotes = quotesApi.useList({ opportunityId, limit: 100 })
   const canEdit = useCan('quotes', 'edit')
   const newQuote = useNewQuote()
+  const sync = useQuoteSync()
+  const hasAccepted = quotes.data?.data.some((q) => q.status === 'accepted')
 
   return (
     <Section
@@ -200,8 +238,15 @@ function OpportunityQuotes({ opportunityId }: { opportunityId: string }) {
               {q.number}
             </Link>
             <Tag color={statusColor(q.status)}>{QUOTE_STATUS_LABELS[q.status]}</Tag>
+            {isSynced(q) && <SyncedTag />}
             {q.validUntil && <span className="text-[13px] text-muted-foreground">Válida hasta {fmtDay(q.validUntil)}</span>}
             <span className="ml-auto font-semibold">{fmtMoney(q.total)}</span>
+            {/* Con una aceptada ya se sabe qué se vende. Sin subtotal, no tiene productos. */}
+            {canEdit && !isSynced(q) && !hasAccepted && q.subtotal > 0 && (
+              <Button size="sm" variant="outline" disabled={sync.isPending} onClick={() => sync.mutate({ quote: q, on: true })}>
+                <RefreshCw /> Sincronizar
+              </Button>
+            )}
           </li>
         ))}
       </ul>

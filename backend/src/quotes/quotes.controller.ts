@@ -8,6 +8,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
   StreamableFile,
 } from '@nestjs/common';
@@ -63,7 +64,7 @@ export class QuotesController {
     return this.quotes.update(id, dto);
   }
 
-  /** Enviar, aceptar, rechazar o volver a borrador. Al aceptarla, la oportunidad toma su valor sin IVA. */
+  /** Enviar, aceptar, rechazar o volver a borrador. Al aceptarla, queda sincronizada con la oportunidad. */
   @Patch(':id/status')
   @RequirePermission('quotes', 'edit')
   updateStatus(
@@ -71,6 +72,20 @@ export class QuotesController {
     @Body() dto: UpdateQuoteStatusDto,
   ) {
     return this.quotes.updateStatus(id, dto.status);
+  }
+
+  /** Sincroniza: la oportunidad toma los productos y el valor de esta cotización (reemplaza la anterior). */
+  @Put(':id/sync')
+  @RequirePermission('quotes', 'edit')
+  sync(@Param('id', ParseUUIDPipe) id: string) {
+    return this.quotes.sync(id);
+  }
+
+  /** Deja de sincronizar. La oportunidad conserva los productos y el valor que tenía. */
+  @Delete(':id/sync')
+  @RequirePermission('quotes', 'edit')
+  unsync(@Param('id', ParseUUIDPipe) id: string) {
+    return this.quotes.unsync(id);
   }
 
   @Delete(':id')

@@ -5,7 +5,12 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { AuthenticationContext } from '@nestjs/authentication';
-import { EntityManager, Repository, type SelectQueryBuilder } from 'typeorm';
+import {
+  EntityManager,
+  Not,
+  Repository,
+  type SelectQueryBuilder,
+} from 'typeorm';
 import { ActivitiesService } from '../activities/activities.service.js';
 import type { Paginated } from '../common/dto/pagination.dto.js';
 import {
@@ -20,12 +25,14 @@ import {
   assertRelatedExists,
 } from '../common/database/related-record.js';
 import { HistoryService } from '../history/history.service.js';
+import { QuoteItem } from '../quotes/quote-item.entity.js';
 import { Quote } from '../quotes/quote.entity.js';
 import {
   CreateOpportunityDto,
   ListOpportunitiesQueryDto,
   UpdateOpportunityDto,
 } from './dto/opportunity.dto.js';
+import { OpportunityItem } from './opportunity-item.entity.js';
 import {
   OPPORTUNITY_STAGES,
   Opportunity,
@@ -126,7 +133,11 @@ export class OpportunitiesService {
 
   async findOne(id: string): Promise<Opportunity> {
     const opportunity = await withAuditUsers(this.baseQuery(), 'opportunity')
+      .leftJoin('opportunity.syncedQuote', 'syncedQuote')
+      .addSelect(['syncedQuote.id', 'syncedQuote.number'])
+      .leftJoinAndSelect('opportunity.items', 'item')
       .andWhere('opportunity.id = :id', { id })
+      .orderBy('item.position', 'ASC')
       .getOne();
     if (!opportunity) throw new NotFoundException('Oportunidad no encontrada');
     return opportunity;
@@ -183,6 +194,14 @@ export class OpportunitiesService {
       );
     await assertActiveUser(this.repo.manager, dto.ownerId, me.organizationId);
 
+    if (
+      before.syncedQuoteId &&
+      dto.amount !== undefined &&
+      dto.amount !== before.amount
+    )
+      throw new ConflictException(
+        'El valor lo define la cotización sincronizada',
+      );
     if (dto.stage === 'won' && before.stage !== 'won')
       await this.assertCanWin(dto.type ?? before.type, id);
 
@@ -244,18 +263,105 @@ export class OpportunitiesService {
     }
   }
 
-  /** Al aceptar una cotización, la oportunidad toma su valor sin IVA. */
-  async setAmount(manager: EntityManager, id: string, amount: number) {
-    const me = this.auth.requireUser();
-    const before = await manager.findOneByOrFail(Opportunity, {
-      id,
-      organizationId: me.organizationId,
+  /** Sincroniza la cotización: la oportunidad toma sus productos y su valor sin IVA. */
+  async syncQuote(
+    manager: EntityManager,
+    quote: Pick<Quote, 'id' | 'opportunityId'>,
+  ) {
+    const before = await this.lockForSync(manager, quote.opportunityId);
+    const accepted = await manager.findOneBy(Quote, {
+      opportunityId: before.id,
+      status: 'accepted',
+      id: Not(quote.id),
     });
-    await manager.update(Opportunity, { id }, { amount, updatedById: me.id });
-    await this.history.recordChanges(ENTITY, before, { amount }, manager);
+    if (accepted)
+      throw new ConflictException(
+        `La oportunidad se vende con ${accepted.number}, que ya fue aceptada`,
+      );
+    await this.copyQuote(manager, before, quote.id);
+  }
+
+  /** Si la cotización es la sincronizada, lleva sus cambios a la oportunidad. */
+  async refreshSyncedQuote(
+    manager: EntityManager,
+    quote: Pick<Quote, 'id' | 'opportunityId'>,
+  ) {
+    const before = await this.lockForSync(manager, quote.opportunityId);
+    if (before.syncedQuoteId === quote.id)
+      await this.copyQuote(manager, before, quote.id);
+  }
+
+  /** Deja de sincronizarla. La oportunidad conserva los productos y el valor que tenía. */
+  async unsyncQuote(
+    manager: EntityManager,
+    quote: Pick<Quote, 'id' | 'number' | 'opportunityId'>,
+  ) {
+    const me = this.auth.requireUser();
+    const before = await this.lockForSync(manager, quote.opportunityId);
+    if (before.syncedQuoteId !== quote.id) return;
+    await manager.update(
+      Opportunity,
+      { id: before.id },
+      { syncedQuoteId: null, updatedById: me.id },
+    );
+    await this.history.recordChanges(
+      ENTITY,
+      { ...before, syncedQuoteId: quote.number } as Opportunity,
+      { syncedQuoteId: null },
+      manager,
+    );
   }
 
   // ---------- Internos ----------
+
+  /** Bloquea la oportunidad para que dos sincronizaciones a la vez no mezclen sus productos. */
+  private lockForSync(manager: EntityManager, id: string) {
+    return manager.findOneOrFail(Opportunity, {
+      where: { id, organizationId: this.auth.requireUser().organizationId },
+      lock: { mode: 'pessimistic_write' },
+    });
+  }
+
+  private async copyQuote(
+    manager: EntityManager,
+    before: Opportunity,
+    quoteId: string,
+  ) {
+    const me = this.auth.requireUser();
+    const quote = await manager.findOneByOrFail(Quote, { id: quoteId });
+    const previous =
+      before.syncedQuoteId &&
+      (await manager.findOneBy(Quote, { id: before.syncedQuoteId }));
+    const items = await manager.find(QuoteItem, {
+      where: { quoteId },
+      order: { position: 'ASC' },
+    });
+    const amount = Number((quote.subtotal - quote.discount).toFixed(2));
+    await manager.update(
+      Opportunity,
+      { id: before.id },
+      { syncedQuoteId: quoteId, amount, updatedById: me.id },
+    );
+    await manager.delete(OpportunityItem, { opportunityId: before.id });
+    if (items.length)
+      await manager.insert(
+        OpportunityItem,
+        items.map(({ id: _id, quoteId: _quoteId, ...line }) => ({
+          ...line,
+          opportunityId: before.id,
+        })),
+      );
+    // En el historial va el número de la cotización, no su id.
+    await this.history.recordChanges(
+      ENTITY,
+      {
+        ...before,
+        syncedQuoteId: previous ? previous.number : null,
+      } as Opportunity,
+      { syncedQuoteId: quote.number, amount },
+      manager,
+    );
+  }
 
   /**
    * 409 si no tiene una cotización aceptada. Las renovaciones que registra una integración

@@ -8,6 +8,7 @@ import { SupportCase } from '../cases/case.entity.js';
 import { Contact } from '../contacts/contact.entity.js';
 import { CrmDocument } from '../documents/document.entity.js';
 import { Lead } from '../leads/lead.entity.js';
+import { OpportunityItem } from '../opportunities/opportunity-item.entity.js';
 import { Opportunity } from '../opportunities/opportunity.entity.js';
 import { PriceBookEntry } from '../pricebooks/price-book-entry.entity.js';
 import { PriceBook } from '../pricebooks/price-book.entity.js';
@@ -34,6 +35,7 @@ export const ENTITIES = [
   PriceBook,
   PriceBookEntry,
   Opportunity,
+  OpportunityItem,
   Quote,
   QuoteItem,
   SupportCase,

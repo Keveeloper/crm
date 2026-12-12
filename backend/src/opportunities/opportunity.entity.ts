@@ -4,13 +4,16 @@ import {
   Index,
   JoinColumn,
   ManyToOne,
+  OneToMany,
   type Relation,
 } from 'typeorm';
 import type { Account } from '../accounts/account.entity.js';
 import { numericTransformer } from '../common/database/numeric.transformer.js';
 import { AuditedEntity } from '../common/entities/audited.entity.js';
 import type { Contact } from '../contacts/contact.entity.js';
+import type { Quote } from '../quotes/quote.entity.js';
 import type { User } from '../users/user.entity.js';
+import type { OpportunityItem } from './opportunity-item.entity.js';
 
 /** Etapas en orden, con la probabilidad que se asigna al entrar a cada una. */
 export const STAGE_PROBABILITY = {
@@ -70,7 +73,7 @@ export class Opportunity extends AuditedEntity {
   @Column({ type: 'int', default: STAGE_PROBABILITY.qualify })
   probability: number;
 
-  /** Valor de la venta, sin IVA. */
+  /** Valor de la venta, sin IVA. Con una cotización sincronizada, es el de ella. */
   @Column({
     type: 'numeric',
     precision: 14,
@@ -79,6 +82,18 @@ export class Opportunity extends AuditedEntity {
     transformer: numericTransformer,
   })
   amount: number;
+
+  /** La única cotización que define los productos y el valor de la oportunidad. */
+  @Column({ type: 'uuid', nullable: true })
+  syncedQuoteId: string | null;
+
+  @ManyToOne('Quote', { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'synced_quote_id' })
+  syncedQuote?: Relation<Quote> | null;
+
+  /** Productos que se venden (solo en el detalle). */
+  @OneToMany('OpportunityItem', 'opportunity')
+  items?: Relation<OpportunityItem>[];
 
   /** Fecha estimada de cierre. */
   @Column({ type: 'date', nullable: true })

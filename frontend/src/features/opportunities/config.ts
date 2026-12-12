@@ -41,6 +41,12 @@ export const OPPORTUNITY_SECTIONS: FieldSection[] = [
   },
 ]
 
+/** Con una cotización sincronizada, el valor lo define ella. */
+export const SYNCED_OPPORTUNITY_SECTIONS: FieldSection[] = OPPORTUNITY_SECTIONS.map((s) => ({
+  ...s,
+  fields: s.fields.filter((f) => f.key !== 'amount'),
+}))
+
 /** Al crear, la probabilidad la pone la etapa. */
 export const NEW_OPPORTUNITY_SECTIONS: FieldSection[] = OPPORTUNITY_SECTIONS.map((s) => ({
   ...s,
@@ -50,6 +56,7 @@ export const NEW_OPPORTUNITY_SECTIONS: FieldSection[] = OPPORTUNITY_SECTIONS.map
 export const OPPORTUNITY_FIELD_LABELS: Record<string, string> = {
   ...Object.fromEntries(OPPORTUNITY_SECTIONS.flatMap((s) => s.fields).map((f) => [f.key, f.label])),
   stage: 'Etapa',
+  syncedQuoteId: 'Cotización sincronizada',
   closedAt: 'Cerrada el',
   lostReason: 'Motivo de pérdida',
   externalId: 'Id externo',

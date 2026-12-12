@@ -1,6 +1,9 @@
 import { fmtDay, fmtMoney } from '@/lib/format'
 import { QUOTE_STATUS_LABELS } from '@/lib/labels'
-import type { QuoteStatus } from '@/types/api'
+import type { Quote, QuoteStatus } from '@/types/api'
+
+/** ¿Es la que define los productos y el valor de su oportunidad? */
+export const isSynced = (quote: Quote) => quote.opportunity?.syncedQuoteId === quote.id
 
 /** Pasos de la barra de estado; "Rechazada" va aparte, como en oportunidades. */
 export const QUOTE_PATH: readonly QuoteStatus[] = ['draft', 'sent', 'accepted']

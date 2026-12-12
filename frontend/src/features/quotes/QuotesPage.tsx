@@ -11,12 +11,22 @@ import { QUOTE_STATUS_LABELS, optionsOf, statusColor } from '@/lib/labels'
 import { useCan } from '@/stores/auth.store'
 import type { Quote, QuoteStatus } from '@/types/api'
 import { quotesApi, useNewQuote } from './api'
+import { isSynced } from './config'
+import { SyncedTag } from './SyncedTag'
 
 const COLUMNS: Column<Quote>[] = [
   { label: 'Número', render: (q) => q.number },
   { label: 'Cuenta', render: (q) => q.opportunity?.account?.name },
   { label: 'Oportunidad', render: (q) => q.opportunity?.name, className: 'hidden md:table-cell' },
-  { label: 'Estado', render: (q) => <Tag color={statusColor(q.status)}>{QUOTE_STATUS_LABELS[q.status]}</Tag> },
+  {
+    label: 'Estado',
+    render: (q) => (
+      <span className="flex flex-wrap gap-1.5">
+        <Tag color={statusColor(q.status)}>{QUOTE_STATUS_LABELS[q.status]}</Tag>
+        {isSynced(q) && <SyncedTag />}
+      </span>
+    ),
+  },
   { label: 'Total', render: (q) => fmtMoney(q.total), className: 'text-right' },
   { label: 'Válida hasta', render: (q) => q.validUntil && fmtDay(q.validUntil), className: 'hidden md:table-cell' },
   { label: 'Creada', render: (q) => fmtDate(q.createdAt), className: 'hidden lg:table-cell' },

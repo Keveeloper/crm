@@ -14,7 +14,7 @@ import { api, errorMessage } from '@/lib/api'
 import { fmtMoney } from '@/lib/format'
 import { BILLING_PERIOD_LABELS, optionsOf } from '@/lib/labels'
 import { useCan } from '@/stores/auth.store'
-import type { BillingPeriod, PriceBook, Product, Quote, QuoteItem } from '@/types/api'
+import type { BillingPeriod, PriceBook, Product, Quote, LineItem } from '@/types/api'
 import { quotesApi } from './api'
 import { QuoteTotals } from './QuoteTotals'
 import { lineNet, totalsOf } from './totals'
@@ -35,7 +35,7 @@ interface DraftLine {
   taxRate: string
 }
 
-const toDraft = (item: QuoteItem): DraftLine => ({
+const toDraft = (item: LineItem): DraftLine => ({
   key: item.id,
   productId: item.productId,
   name: item.name,

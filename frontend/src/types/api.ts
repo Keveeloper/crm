@@ -274,6 +274,12 @@ export interface Opportunity extends Audited {
   stage: OpportunityStage
   probability: number
   amount: number
+  /** La cotización que define sus productos y su valor. */
+  syncedQuoteId: string | null
+  /** Solo en el detalle. */
+  syncedQuote?: { id: string; number: string } | null
+  /** Solo en el detalle. */
+  items?: LineItem[]
   closeDate: string | null
   closedAt: string | null
   lostReason: string | null
@@ -300,7 +306,8 @@ export interface OpportunityStats {
 
 export type QuoteStatus = 'draft' | 'sent' | 'accepted' | 'rejected'
 
-export interface QuoteItem {
+/** Producto de una cotización o de una oportunidad. */
+export interface LineItem {
   id: string
   productId: string | null
   name: string
@@ -317,7 +324,7 @@ export interface QuoteItem {
 export interface Quote extends Audited {
   number: string
   opportunityId: string
-  opportunity?: UserRef & { account?: UserRef; contact?: UserRef | null }
+  opportunity?: UserRef & { account?: UserRef; contact?: UserRef | null; syncedQuoteId: string | null }
   status: QuoteStatus
   priceBookId: string | null
   priceBook?: UserRef | null
@@ -328,7 +335,7 @@ export interface Quote extends Audited {
   tax: number
   total: number
   /** Solo en el detalle. */
-  items?: QuoteItem[]
+  items?: LineItem[]
 }
 
 export interface PriceBook extends Audited {

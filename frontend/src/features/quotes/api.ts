@@ -4,9 +4,11 @@ import { toast } from 'sonner'
 import { api, errorMessage } from '@/lib/api'
 import { createCrudHooks } from '@/lib/crud'
 import { useAuthStore } from '@/stores/auth.store'
+import { fmtMoney } from '@/lib/format'
 import type { Quote, QuoteStatus } from '@/types/api'
 
-export const quotesApi = createCrudHooks<Quote, Record<string, unknown>>('quotes')
+// Guardar o eliminar la sincronizada cambia también la oportunidad.
+export const quotesApi = createCrudHooks<Quote, Record<string, unknown>>('quotes', ['opportunities', 'history'])
 
 const VALID_DAYS = 30
 
@@ -40,6 +42,26 @@ export function useQuoteStatus(id: string) {
       for (const key of ['quotes', 'opportunities', 'history']) queryClient.invalidateQueries({ queryKey: [key] })
     },
     onError: (e) => toast.error(errorMessage(e)),
+  })
+}
+
+/** Sincronizar: la oportunidad toma los productos y el valor de la cotización. Solo una a la vez. */
+export function useQuoteSync() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ quote, on }: { quote: Quote; on: boolean }) =>
+      on ? api.put(`/quotes/${quote.id}/sync`) : api.delete(`/quotes/${quote.id}/sync`),
+    onSuccess: (_, { quote, on }) => {
+      if (on)
+        toast.success(`${quote.number} sincronizada`, {
+          description: `La oportunidad tomó sus productos y su valor: ${fmtMoney(quote.subtotal - quote.discount)} sin IVA.`,
+        })
+      else toast.info('Ya no está sincronizada', { description: 'La oportunidad conserva los productos y el valor que tenía.' })
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+    onSettled: () => {
+      for (const key of ['quotes', 'opportunities', 'history']) queryClient.invalidateQueries({ queryKey: [key] })
+    },
   })
 }
 

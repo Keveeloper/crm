@@ -139,6 +139,7 @@ export class QuotesService {
       if (lines) {
         await manager.delete(QuoteItem, { quoteId: id });
         await this.saveItems(manager, id, lines);
+        await this.opportunities.refreshSyncedQuote(manager, before);
       }
       // De la lista de precios se guarda el nombre, no el id.
       const old = { ...before, priceBookId: before.priceBook?.name };
@@ -152,7 +153,7 @@ export class QuotesService {
     return this.findOne(id);
   }
 
-  /** Cambia el estado. Al aceptarla, la oportunidad toma su valor (sin IVA). */
+  /** Cambia el estado. La aceptada es la que se vende: queda sincronizada con la oportunidad. */
   async updateStatus(id: string, status: QuoteStatus) {
     const me = this.auth.requireUser();
     const before = await this.findOne(id);
@@ -188,16 +189,8 @@ export class QuotesService {
             'Alguien más cambió la cotización: recárgala e inténtalo de nuevo',
           );
         await this.history.recordChanges(ENTITY, before, { status }, manager);
-        if (status === 'accepted') {
-          const { subtotal, discount } = await manager.findOneByOrFail(Quote, {
-            id,
-          });
-          await this.opportunities.setAmount(
-            manager,
-            before.opportunityId,
-            Number((subtotal - discount).toFixed(2)),
-          );
-        }
+        if (status === 'accepted')
+          await this.opportunities.syncQuote(manager, before);
       });
     } catch (error) {
       if (isUniqueViolation(error))
@@ -209,9 +202,38 @@ export class QuotesService {
     return this.findOne(id);
   }
 
+  /** La oportunidad toma los productos y el valor de esta cotización, y los seguirá si cambian. */
+  async sync(id: string) {
+    const quote = await this.findOne(id);
+    if (!quote.items?.length)
+      throw new BadRequestException('La cotización no tiene productos');
+    await this.repo.manager.transaction((manager) =>
+      this.opportunities.syncQuote(manager, quote),
+    );
+    return this.findOne(id);
+  }
+
+  async unsync(id: string) {
+    const quote = await this.findOne(id);
+    if (quote.status === 'accepted')
+      throw new ConflictException(
+        'Es la cotización aceptada: define lo que se vende en la oportunidad',
+      );
+    await this.repo.manager.transaction((manager) =>
+      this.opportunities.unsyncQuote(manager, quote),
+    );
+    return this.findOne(id);
+  }
+
   async remove(id: string) {
-    const { organizationId } = await this.findOne(id);
-    await this.repo.delete({ id, organizationId });
+    const quote = await this.findOne(id);
+    await this.repo.manager.transaction(async (manager) => {
+      await this.opportunities.unsyncQuote(manager, quote);
+      await manager.delete(Quote, {
+        id,
+        organizationId: quote.organizationId,
+      });
+    });
   }
 
   async pdf(id: string) {
@@ -338,7 +360,11 @@ export class QuotesService {
     return this.repo
       .createQueryBuilder('quote')
       .leftJoin('quote.opportunity', 'opportunity')
-      .addSelect(['opportunity.id', 'opportunity.name'])
+      .addSelect([
+        'opportunity.id',
+        'opportunity.name',
+        'opportunity.syncedQuoteId',
+      ])
       .leftJoin('opportunity.account', 'account')
       .addSelect([
         'account.id',

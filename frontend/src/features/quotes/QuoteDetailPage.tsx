@@ -1,29 +1,30 @@
 import { useState } from 'react'
-import { ArrowLeft, FileDown, Trash2 } from 'lucide-react'
+import { ArrowLeft, FileDown, RefreshCw, RefreshCwOff, Trash2 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { PageHeader, Section, Tag } from '@/components/PageHeader'
 import { StatusPath } from '@/components/records/StatusPath'
 import { Button } from '@/components/ui/button'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { AuditInfo, RecordHistory } from '@/features/history/RecordHistory'
 import { errorMessage } from '@/lib/api'
-import { fmtDay, fmtMoney, fmtPercent } from '@/lib/format'
+import { fmtDay } from '@/lib/format'
 import { QUOTE_STATUS_LABELS, statusColor } from '@/lib/labels'
 import { useCan } from '@/stores/auth.store'
 import type { Quote, QuoteStatus } from '@/types/api'
-import { quotesApi, useQuotePdf, useQuoteStatus } from './api'
-import { QUOTE_PATH } from './config'
+import { quotesApi, useQuotePdf, useQuoteStatus, useQuoteSync } from './api'
+import { QUOTE_PATH, isSynced } from './config'
+import { LineItemsTable } from './LineItemsTable'
 import { QuoteEditor } from './QuoteEditor'
+import { SyncedTag } from './SyncedTag'
 import { QuoteTotals } from './QuoteTotals'
-import { lineNet } from './totals'
 
 export function QuoteDetailPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const quote = quotesApi.useOne(id)
   const status = useQuoteStatus(id)
+  const sync = useQuoteSync()
   const pdf = useQuotePdf()
   const remove = quotesApi.useRemove()
   const canEdit = useCan('quotes', 'edit')
@@ -34,6 +35,7 @@ export function QuoteDetailPage() {
   if (quote.isPending) return <p className="text-muted-foreground">Cargando…</p>
   if (quote.isError) return <p className="text-destructive">{errorMessage(quote.error)}</p>
   const q = quote.data
+  const synced = isSynced(q)
   const editable = canEdit && q.status === 'draft'
   // Enviar, aceptar o descargar usa lo guardado: primero hay que guardar.
   const blocked = dirty || !q.items?.length
@@ -44,7 +46,7 @@ export function QuoteDetailPage() {
     }
     status.mutate(next, {
       onSuccess: () => {
-        if (next === 'accepted') toast.success('Aceptada: la oportunidad tomó su valor')
+        if (next === 'accepted') toast.success('Aceptada: la oportunidad tomó sus productos y su valor')
         if (next === 'draft') toast.info('De nuevo en borrador: ya puedes editarla')
       },
     })
@@ -63,6 +65,17 @@ export function QuoteDetailPage() {
         title={q.number}
         actions={
           <>
+            {canEdit && !synced && (
+              <Button size="lg" variant="outline" disabled={blocked || sync.isPending} onClick={() => sync.mutate({ quote: q, on: true })}>
+                <RefreshCw /> Sincronizar
+              </Button>
+            )}
+            {/* La aceptada es la que se vende: no se puede soltar. */}
+            {canEdit && synced && q.status !== 'accepted' && (
+              <Button size="lg" variant="outline" disabled={sync.isPending} onClick={() => sync.mutate({ quote: q, on: false })}>
+                <RefreshCwOff /> Dejar de sincronizar
+              </Button>
+            )}
             <Button size="lg" variant="outline" disabled={blocked || pdf.isPending} onClick={() => pdf.mutate(q)}>
               <FileDown /> {pdf.isPending ? 'Generando…' : 'Descargar PDF'}
             </Button>
@@ -76,6 +89,7 @@ export function QuoteDetailPage() {
       />
       <div className="flex flex-wrap gap-2">
         <Tag color={statusColor(q.status)}>{QUOTE_STATUS_LABELS[q.status]}</Tag>
+        {synced && <SyncedTag />}
         {q.validUntil && <Tag color="gray">Válida hasta {fmtDay(q.validUntil)}</Tag>}
         {q.priceBook && <Tag color="gray">Precios: {q.priceBook.name}</Tag>}
         {q.opportunity?.contact && <Tag color="gray">Contacto: {q.opportunity.contact.name}</Tag>}
@@ -126,7 +140,7 @@ export function QuoteDetailPage() {
         open={deleting}
         onOpenChange={setDeleting}
         title="Eliminar cotización"
-        description={`Se eliminará ${q.number}. Su número no se vuelve a usar. No se puede deshacer.`}
+        description={`Se eliminará ${q.number}. Su número no se vuelve a usar.${synced ? ' La oportunidad conserva los productos y el valor que tiene.' : ''} No se puede deshacer.`}
         pending={remove.isPending}
         onConfirm={() =>
           remove.mutate(q.id, {
@@ -147,35 +161,7 @@ function QuoteView({ quote }: { quote: Quote }) {
   return (
     <>
       <Section title="Productos">
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-[#FAFBFC]">
-                <TableHead className="px-5">Descripción</TableHead>
-                <TableHead className="text-right">Cant.</TableHead>
-                <TableHead className="text-right">Precio</TableHead>
-                <TableHead className="text-right">Desc.</TableHead>
-                <TableHead className="text-right">IVA</TableHead>
-                <TableHead className="px-5 text-right">Valor</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {quote.items?.map((item) => (
-                <TableRow key={item.id}>
-                  <TableCell className="px-5 py-3 whitespace-normal">
-                    <span className="font-semibold">{item.name}</span>
-                    {item.description && <div className="text-[13px] whitespace-pre-wrap text-muted-foreground">{item.description}</div>}
-                  </TableCell>
-                  <TableCell className="text-right">{item.quantity}</TableCell>
-                  <TableCell className="text-right">{fmtMoney(item.unitPrice)}</TableCell>
-                  <TableCell className="text-right">{item.discountRate ? fmtPercent(item.discountRate) : '—'}</TableCell>
-                  <TableCell className="text-right">{fmtPercent(item.taxRate)}</TableCell>
-                  <TableCell className="px-5 text-right font-semibold">{fmtMoney(lineNet(item).net)}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        <LineItemsTable items={quote.items ?? []} />
         <QuoteTotals totals={quote} />
       </Section>
       {quote.notes && (
