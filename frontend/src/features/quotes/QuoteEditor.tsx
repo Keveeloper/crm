@@ -59,6 +59,10 @@ const toNumbers = (line: DraftLine) => ({
 const priceOf = (product: Product, priceBook: PriceBook | null | undefined) =>
   priceBook?.entries?.find((e) => e.productId === product.id)?.price ?? product.price
 
+/** Clave local de una línea sin guardar. No usa crypto.randomUUID: solo existe con HTTPS o en localhost. */
+let lineCount = 0
+const newLineKey = () => `new-${++lineCount}`
+
 /** Edición de una cotización en borrador: líneas, vigencia y notas. */
 export function QuoteEditor({ quote, onDirty }: { quote: Quote; onDirty: (dirty: boolean) => void }) {
   const update = quotesApi.useUpdate(quote.id)
@@ -86,7 +90,7 @@ export function QuoteEditor({ quote, onDirty }: { quote: Quote; onDirty: (dirty:
   const addLine = () => {
     setLines((all) => [
       ...all,
-      { key: crypto.randomUUID(), productId: null, name: '', description: null, quantity: '1', unitPrice: '', billingPeriod: 'one_time', condition: '', discountRate: '0', taxRate: '19' },
+      { key: newLineKey(), productId: null, name: '', description: null, quantity: '1', unitPrice: '', billingPeriod: 'one_time', condition: '', discountRate: '0', taxRate: '19' },
     ])
     touch()
   }
@@ -203,7 +207,7 @@ export function QuoteEditor({ quote, onDirty }: { quote: Quote; onDirty: (dirty:
             const known = products.data?.data.some((p) => p.id === line.productId)
             return (
               <li key={line.key} className="flex flex-col gap-3 border-t border-[#F0F1F4] px-5 py-4">
-                <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto]">
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto]">
                   <FormField label="Producto" htmlFor={`product-${line.key}`}>
                     <Select value={known ? line.productId! : FREE} disabled={!canViewProducts || !pricesReady} onValueChange={(v) => pickProduct(line.key, v)}>
                       <SelectTrigger id={`product-${line.key}`} className="w-full">
@@ -241,7 +245,7 @@ export function QuoteEditor({ quote, onDirty }: { quote: Quote; onDirty: (dirty:
                   {number('taxRate', 'IVA %', 100)}
                   <div className="self-end pb-2.5 text-right font-semibold">{fmtMoney(lineNet(numbers[i]).net)}</div>
                 </div>
-                <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
                   <FormField label="Cobro" htmlFor={`billing-${line.key}`}>
                     <Select value={line.billingPeriod} onValueChange={(v) => change(line.key, { billingPeriod: v as BillingPeriod })}>
                       <SelectTrigger id={`billing-${line.key}`} className="w-full">

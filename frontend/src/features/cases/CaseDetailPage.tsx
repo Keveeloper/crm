@@ -79,7 +79,7 @@ export function CaseDetailPage() {
         disabled={!canEdit || update.isPending}
       />
 
-      <div className="grid items-start gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
         <div className="flex flex-col gap-5">
           <RecordDetails sections={CASE_SECTIONS} record={c as unknown as Record<string, unknown>} />
           <Section title="Información del sistema">

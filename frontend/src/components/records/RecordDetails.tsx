@@ -69,7 +69,7 @@ export function RecordDetails({ sections, record }: { sections: FieldSection[]; 
         {sections.map((section) => (
           <div key={section.title}>
             <h3 className="mb-2 text-[13px] font-bold tracking-wide text-muted-foreground uppercase">{section.title}</h3>
-            <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+            <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
               {section.fields.map((field) => (
                 <div
                   key={field.key}

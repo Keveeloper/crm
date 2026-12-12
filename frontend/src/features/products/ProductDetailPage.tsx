@@ -55,7 +55,7 @@ export function ProductDetailPage() {
       <div>
         <Tag color={p.isActive ? 'green' : 'gray'}>{p.isActive ? 'Activo' : 'Inactivo'}</Tag>
       </div>
-      <div className="grid items-start gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
         <div className="flex flex-col gap-5">
           <RecordDetails sections={PRODUCT_SECTIONS} record={p as unknown as Record<string, unknown>} />
           <Section title="Información del sistema">

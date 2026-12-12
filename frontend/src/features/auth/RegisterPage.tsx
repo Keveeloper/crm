@@ -48,7 +48,7 @@ export function RegisterPage() {
         <FormField label="Correo electrónico" htmlFor="email" error={errors.email?.message}>
           <Input id="email" type="email" autoComplete="email" placeholder="tu@empresa.com" {...form.register('email')} />
         </FormField>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <FormField label="Contraseña" htmlFor="password" error={errors.password?.message}>
             <Input id="password" type="password" autoComplete="new-password" {...form.register('password')} />
           </FormField>

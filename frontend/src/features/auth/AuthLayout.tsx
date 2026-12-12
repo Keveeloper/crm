@@ -6,7 +6,7 @@ const YEAR = new Date().getFullYear()
 /** Pantalla dividida de la demo: panel azul a la izquierda y formulario a la derecha. */
 export function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div className="hidden flex-col justify-between gap-8 bg-brand px-[clamp(32px,5vw,72px)] py-12 text-white lg:flex">
         <Logo size={34} />
         <div>

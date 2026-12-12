@@ -62,7 +62,7 @@ export function DocumentsPanel({
         </div>
       }
     >
-      <div className="grid gap-2 px-5 pb-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2 px-5 pb-4 sm:grid-cols-3">
         {docs.data?.checklist.map((item) => {
           const Icon = CHECK_ICONS[item.status]
           return (
@@ -175,7 +175,7 @@ function AddDocumentDialog({
             create.mutate()
           }}
         >
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FormField label="Tipo">
               <Select
                 value={type}

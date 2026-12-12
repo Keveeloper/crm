@@ -51,7 +51,7 @@ export function AuditInfo({
   record: { createdAt: string; updatedAt: string; createdBy?: { name: string } | null; updatedBy?: { name: string } | null }
 }) {
   return (
-    <div className="grid gap-3 px-5 pb-5 text-[13px] sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-3 px-5 pb-5 text-[13px] sm:grid-cols-2">
       <div>
         <div className="font-semibold text-[#374151]">Creado por</div>
         <div className="text-muted-foreground">

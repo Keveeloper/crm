@@ -98,19 +98,23 @@ export function OpportunityDetailPage() {
           )}
         </div>
       ) : (
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <StatusPath steps={STAGE_PATH} current={o.stage} labels={STAGE_LABELS} onSelect={setStage} disabled={!canEdit || update.isPending} />
-          </div>
-          {canEdit && (
-            <Button variant="ghost" size="sm" onClick={() => setLosing(true)}>
-              Marcar perdida
-            </Button>
-          )}
-        </div>
+        <StatusPath
+          steps={STAGE_PATH}
+          current={o.stage}
+          labels={STAGE_LABELS}
+          onSelect={setStage}
+          disabled={!canEdit || update.isPending}
+          action={
+            canEdit && (
+              <Button variant="ghost" size="sm" onClick={() => setLosing(true)}>
+                Marcar perdida
+              </Button>
+            )
+          }
+        />
       )}
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-5">
           <RecordDetails sections={OPPORTUNITY_SECTIONS} record={o as unknown as Record<string, unknown>} />
           <Section title="Información del sistema">

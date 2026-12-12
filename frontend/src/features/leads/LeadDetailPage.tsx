@@ -100,16 +100,20 @@ export function LeadDetailPage() {
           )}
         </div>
       ) : (
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <StatusPath steps={LEAD_PATH} current={l.status} labels={LEAD_STATUS_LABELS} onSelect={setStatus} disabled={!editable || update.isPending} />
-          </div>
-          {editable && (
-            <Button variant="ghost" size="sm" onClick={() => setStatus('unqualified')}>
-              Marcar no calificado
-            </Button>
-          )}
-        </div>
+        <StatusPath
+          steps={LEAD_PATH}
+          current={l.status}
+          labels={LEAD_STATUS_LABELS}
+          onSelect={setStatus}
+          disabled={!editable || update.isPending}
+          action={
+            editable && (
+              <Button variant="ghost" size="sm" onClick={() => setStatus('unqualified')}>
+                Marcar no calificado
+              </Button>
+            )
+          }
+        />
       )}
 
       {converted && (
@@ -137,7 +141,7 @@ export function LeadDetailPage() {
         </div>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-5">
           <RecordDetails sections={LEAD_SECTIONS} record={l as unknown as Record<string, unknown>} />
           <Section title="Información del sistema">

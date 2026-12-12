@@ -180,7 +180,7 @@ function ProposalDialog({ product, onClose }: { product: Product; onClose: () =>
           {GROUPS.map((group) => (
             <fieldset key={group.title}>
               <legend className="mb-2 text-[13px] font-bold tracking-wide text-muted-foreground uppercase">{group.title}</legend>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {group.fields.map((field) => (
                   <div key={field.key} className={field.kind === 'text' ? '' : 'sm:col-span-2'}>
                     <FormField label={field.label} htmlFor={`p-${field.key}`} error={errors[field.key]?.message}>

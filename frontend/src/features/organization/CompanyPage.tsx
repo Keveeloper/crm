@@ -110,7 +110,7 @@ function CompanyForm({ organization }: { organization: Organization }) {
       </Section>
 
       <Section title="Datos de la empresa">
-        <div className="grid gap-4 px-5 pb-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 px-5 pb-5 sm:grid-cols-2">
           {FIELDS.map((f) => (
             <FormField key={f.key} label={f.label} htmlFor={`org-${f.key}`} error={form.formState.errors[f.key]?.message}>
               <Input

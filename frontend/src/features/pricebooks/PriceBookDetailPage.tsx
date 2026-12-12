@@ -55,7 +55,7 @@ export function PriceBookDetailPage() {
       <div>
         <Tag color={p.isActive ? 'green' : 'gray'}>{p.isActive ? 'Activa' : 'Inactiva'}</Tag>
       </div>
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <PricesSection key={p.id} priceBook={p} canEdit={canEdit} />
         <div className="flex flex-col gap-5">
           <RecordDetails sections={PRICE_BOOK_SECTIONS} record={p as unknown as Record<string, unknown>} />

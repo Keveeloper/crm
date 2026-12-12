@@ -93,25 +93,24 @@ export function QuoteDetailPage() {
           )}
         </div>
       ) : (
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <StatusPath
-              steps={QUOTE_PATH}
-              current={q.status}
-              labels={QUOTE_STATUS_LABELS}
-              onSelect={setStatus}
-              disabled={!canEdit || status.isPending}
-            />
-          </div>
-          {canEdit && q.status === 'sent' && (
-            <Button variant="ghost" size="sm" disabled={status.isPending} onClick={() => setStatus('rejected')}>
-              Marcar rechazada
-            </Button>
-          )}
-        </div>
+        <StatusPath
+          steps={QUOTE_PATH}
+          current={q.status}
+          labels={QUOTE_STATUS_LABELS}
+          onSelect={setStatus}
+          disabled={!canEdit || status.isPending}
+          action={
+            canEdit &&
+            q.status === 'sent' && (
+              <Button variant="ghost" size="sm" disabled={status.isPending} onClick={() => setStatus('rejected')}>
+                Marcar rechazada
+              </Button>
+            )
+          }
+        />
       )}
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-5">
           {editable ? <QuoteEditor key={q.id} quote={q} onDirty={setDirty} /> : <QuoteView quote={q} />}
         </div>

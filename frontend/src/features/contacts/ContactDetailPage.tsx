@@ -59,7 +59,7 @@ export function ContactDetailPage() {
         </div>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-5">
           <RecordDetails sections={CONTACT_SECTIONS} record={c as unknown as Record<string, unknown>} />
           <Section title="Información del sistema">

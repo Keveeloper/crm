@@ -68,7 +68,7 @@ export function AccountDetailPage() {
         {a.externalId && <Tag color="gray">Id SaaS: {a.externalId}</Tag>}
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-5">
           <RecordDetails sections={ACCOUNT_SECTIONS} record={a as unknown as Record<string, unknown>} />
           <Section title="Información del sistema">

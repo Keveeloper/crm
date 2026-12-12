@@ -90,3 +90,16 @@
     background: #d6e4f3;
   }
 }
+
+/*
+ * iOS hace zoom al enfocar un campo con letra menor a 16px: en pantallas táctiles todos usan 16px.
+ * Va fuera de @layer para ganarle a las clases text-* de cada campo.
+ */
+@media (pointer: coarse) {
+  input:not([type='checkbox'], [type='radio']),
+  textarea,
+  select,
+  [data-slot='select-trigger'] {
+    font-size: 16px;
+  }
+}

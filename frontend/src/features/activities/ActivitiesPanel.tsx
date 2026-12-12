@@ -163,7 +163,7 @@ function NewActivityForm({ relatedType, relatedId }: { relatedType: RelatedType;
         className="w-full rounded-[10px] border border-input bg-white px-3.5 py-2.5 text-sm outline-none focus:border-ring focus:ring-3 focus:ring-ring/20"
       />
       {(type === 'task' || type === 'meeting') && (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1 text-[13px] font-semibold text-[#374151]">
             {type === 'task' ? 'Fecha límite' : 'Fecha y hora'}
             <Input type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} />
