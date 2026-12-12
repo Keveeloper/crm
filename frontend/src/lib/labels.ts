@@ -15,6 +15,9 @@ import type {
   OpportunityType,
   ProductFamily,
   QuoteStatus,
+  RelatedType,
+  TaskPriority,
+  TaskStatus,
 } from '@/types/api'
 
 export const LEAD_STATUS_LABELS: Record<LeadStatus, string> = {
@@ -54,6 +57,27 @@ export const ACTIVITY_TYPE_LABELS: Record<ActivityType, string> = {
   call: 'Llamada',
   meeting: 'Reunión',
   note: 'Nota',
+}
+
+export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
+  pending: 'Pendiente',
+  in_progress: 'En curso',
+  completed: 'Completada',
+}
+
+export const TASK_PRIORITY_LABELS: Record<TaskPriority, string> = {
+  low: 'Baja',
+  medium: 'Media',
+  high: 'Alta',
+}
+
+/** Registros a los que se puede ligar una tarea. */
+export const RELATED_TYPE_LABELS: Record<RelatedType, string> = {
+  leads: 'Candidato',
+  accounts: 'Cuenta',
+  contacts: 'Contacto',
+  opportunities: 'Oportunidad',
+  cases: 'Caso',
 }
 
 export const DOCUMENT_TYPE_LABELS: Record<DocumentType, string> = {
@@ -135,7 +159,7 @@ export const CASE_ORIGIN_LABELS: Record<CaseOrigin, string> = {
 
 /** Color del tag según el estado (como en la demo). */
 export function statusColor(value: string): 'blue' | 'green' | 'orange' | 'gray' | 'red' {
-  if (['converted', 'customer', 'approved', 'won', 'accepted', 'closed'].includes(value)) return 'green'
+  if (['converted', 'customer', 'approved', 'won', 'accepted', 'closed', 'completed'].includes(value)) return 'green'
   if (['new', 'prospect', 'pending', 'qualify', 'draft'].includes(value)) return 'blue'
   if (['unqualified', 'missing'].includes(value)) return 'gray'
   if (['rejected', 'lost'].includes(value)) return 'red'

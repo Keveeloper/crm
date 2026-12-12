@@ -47,6 +47,7 @@ src/
   accounts/       cuentas (empresas)
   contacts/       contactos de cada cuenta
   activities/     tareas, llamadas, reuniones y notas de cualquier registro
+  tasks/          lista general de tareas (son las actividades de tipo `task`)
   documents/      enlaces de Drive + checklist de documentos obligatorios
   products/       catálogo: precio sin IVA, IVA y tipo de cobro
   pricebooks/     listas de precios: precios especiales por producto
@@ -146,6 +147,15 @@ Content-Type: application/json
 - Queda sin responsable hasta que alguien lo tome. Si ese `externalId` ya existe responde **409**.
 - `PATCH /cases/{id}` con `status: "closed"` y `resolution` lo cierra; cambiar el estado lo reabre.
 
+### Tareas
+
+- `GET /api/v1/tasks` lista las tareas de todos los registros. Filtros: `status`, `openOnly`, `overdue`, `priority`, `assignedToId` (un id, `me` o `none`) y `search`.
+- `POST /api/v1/tasks` solo exige `subject`. Para ligarla a un registro se envían juntos `relatedType` (`leads|accounts|contacts|opportunities|cases`) y `relatedId`.
+- Valores: `status` `pending|in_progress|completed`, `priority` `low|medium|high`.
+- Son las mismas tareas del panel "Actividad" de cada registro: lo que cambia en un lado se ve en el otro.
+- Cada quien ve las tareas generales, las de los registros que puede ver y las que tiene asignadas. Para editarlas necesita, además del permiso **Tareas**, poder editar el registro relacionado o tenerla asignada.
+- Las API Keys nuevas ya traen el permiso **Tareas**; a las creadas antes hay que dárselo.
+
 ## Despliegue
 
 **Railway (backend + Postgres):** servicio con *Root Directory* `backend/` (usa el `Dockerfile`), más un Postgres.
@@ -157,7 +167,7 @@ Variable: `VITE_API_URL=https://<tu-backend>.up.railway.app`. El archivo `public
 ## Fases
 
 1. ✅ Base: auth, usuarios y permisos, API Keys, multi-tenant, auditoría e historial.
-2. ✅ Candidatos (API desde el SaaS + deduplicación), cuentas, contactos, actividades, documentos (URLs de Drive), conversión.
+2. ✅ Candidatos (API desde el SaaS + deduplicación), cuentas, contactos, actividades, tareas, documentos (URLs de Drive), conversión.
 3. ✅ Productos, oportunidades (kanban, tipo Nueva venta / Renovación), cotizaciones con PDF, listas de precios.
 4. Renovaciones automáticas desde el SaaS, webhooks.
 5. ✅ Casos (servicio al cliente). Pendiente: informes personalizados, dashboards, servidor MCP.

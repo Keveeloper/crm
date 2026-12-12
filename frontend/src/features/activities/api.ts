@@ -28,10 +28,12 @@ export function useMyActivities() {
   })
 }
 
-/** Crear, actualizar y borrar refrescan todas las listas de actividades. */
+/** Crear, actualizar y borrar refrescan todas las listas de actividades y el módulo de tareas. */
 export function useActivityMutations() {
   const queryClient = useQueryClient()
-  const onSuccess = () => queryClient.invalidateQueries({ queryKey: ['activities'] })
+  const onSuccess = () => {
+    for (const queryKey of [['activities'], ['tasks'], ['history', 'tasks']]) queryClient.invalidateQueries({ queryKey })
+  }
   return {
     create: useMutation({
       mutationFn: async (input: ActivityInput) => (await api.post<Activity>('/activities', input)).data,

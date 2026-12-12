@@ -45,13 +45,15 @@ export async function assertRelatedExists(
 /** Nombres de los registros relacionados, para mostrar "Tarea de: Transportes Valle". */
 export async function findRelatedNames(
   manager: EntityManager,
-  items: { relatedType: RelatedType; relatedId: string }[],
+  items: { relatedType: RelatedType | null; relatedId: string | null }[],
 ): Promise<Map<string, string>> {
   const names = new Map<string, string>();
   for (const type of RELATED_TYPES) {
     const ids = [
       ...new Set(
-        items.filter((i) => i.relatedType === type).map((i) => i.relatedId),
+        items.flatMap((i) =>
+          i.relatedType === type && i.relatedId ? [i.relatedId] : [],
+        ),
       ),
     ];
     if (!ids.length) continue;

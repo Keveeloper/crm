@@ -6,6 +6,7 @@ import { OPPORTUNITY_FIELD_LABELS, formatOpportunityHistory } from '@/features/o
 import { PRICE_BOOK_FIELD_LABELS, formatPriceBookHistory } from '@/features/pricebooks/config'
 import { PRODUCT_FIELD_LABELS, formatProductHistory } from '@/features/products/config'
 import { QUOTE_FIELD_LABELS, formatQuoteHistory } from '@/features/quotes/config'
+import { TASK_FIELD_LABELS, formatTaskHistory } from '@/features/tasks/config'
 import { USER_FIELD_LABELS, formatUserHistory } from '@/features/users/config'
 import { ROLE_LABELS } from '@/lib/format'
 import {
@@ -22,6 +23,8 @@ import {
   PRODUCT_FAMILY_LABELS,
   QUOTE_STATUS_LABELS,
   STAGE_LABELS,
+  TASK_PRIORITY_LABELS,
+  TASK_STATUS_LABELS,
 } from '@/lib/labels'
 import type { AppModuleKey } from '@/types/api'
 
@@ -33,7 +36,7 @@ interface HistoryConfig {
   /** Etiquetas de los valores de lista, para poder buscar por ellas. */
   values: Record<string, string>[]
   /** Campo que identifica el registro. */
-  nameKey?: 'name' | 'number'
+  nameKey?: 'name' | 'number' | 'subject'
 }
 
 /** Cómo se muestra el historial de cada tipo de registro. */
@@ -77,6 +80,13 @@ const REGISTRY: Partial<Record<AppModuleKey, HistoryConfig>> = {
     format: formatCaseHistory,
     values: [CASE_STATUS_LABELS, CASE_PRIORITY_LABELS, CASE_TYPE_LABELS, CASE_ORIGIN_LABELS],
     nameKey: 'number',
+  },
+  tasks: {
+    label: 'Tarea',
+    fields: TASK_FIELD_LABELS,
+    format: formatTaskHistory,
+    values: [TASK_STATUS_LABELS, TASK_PRIORITY_LABELS],
+    nameKey: 'subject',
   },
   users: { label: 'Usuario', fields: USER_FIELD_LABELS, format: formatUserHistory, values: [ROLE_LABELS] },
 }

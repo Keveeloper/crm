@@ -2,6 +2,7 @@
 
 export const APP_MODULES = [
   'dashboard',
+  'tasks',
   'leads',
   'accounts',
   'contacts',
@@ -158,6 +159,8 @@ export interface Contact extends Audited {
 
 export type RelatedType = 'leads' | 'accounts' | 'contacts' | 'opportunities' | 'cases'
 export type ActivityType = 'task' | 'call' | 'meeting' | 'note'
+export type TaskStatus = 'pending' | 'in_progress' | 'completed'
+export type TaskPriority = 'low' | 'medium' | 'high'
 
 export interface Activity extends Audited {
   type: ActivityType
@@ -166,8 +169,11 @@ export interface Activity extends Audited {
   dueAt: string | null
   endAt: string | null
   completedAt: string | null
-  relatedType: RelatedType
-  relatedId: string
+  status: TaskStatus
+  priority: TaskPriority
+  /** Una tarea general no tiene registro relacionado. */
+  relatedType: RelatedType | null
+  relatedId: string | null
   relatedName?: string | null
   assignedToId: string | null
   assignedTo?: UserRef | null

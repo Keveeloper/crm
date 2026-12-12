@@ -21,7 +21,8 @@ import {
 
 /**
  * Los permisos se revisan en el servicio: una actividad hereda los permisos
- * del registro al que está ligada (candidato, cuenta o contacto).
+ * del registro al que está ligada (candidato, cuenta, caso…).
+ * La lista general de tareas está en el módulo `tasks`.
  */
 @ApiTags('Actividades')
 @ApiBearerAuth()

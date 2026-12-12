@@ -22,6 +22,7 @@ import { OrganizationsModule } from './organizations/organizations.module.js';
 import { PriceBooksModule } from './pricebooks/price-books.module.js';
 import { ProductsModule } from './products/products.module.js';
 import { QuotesModule } from './quotes/quotes.module.js';
+import { TasksModule } from './tasks/tasks.module.js';
 import { UsersModule } from './users/users.module.js';
 
 @Module({
@@ -63,6 +64,7 @@ import { UsersModule } from './users/users.module.js';
     AccountsModule,
     ContactsModule,
     ActivitiesModule,
+    TasksModule,
     DocumentsModule,
     // Fase 3: oportunidades y cotizaciones
     ProductsModule,

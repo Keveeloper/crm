@@ -1,8 +1,10 @@
+import { toLocalInput } from '@/lib/format'
+
 /**
  * Definición de campos de un objeto (candidato, cuenta, contacto).
  * Con esto se arman el formulario de crear/editar y la vista de detalle.
  */
-export type FieldType = 'text' | 'email' | 'tel' | 'url' | 'textarea' | 'select' | 'user' | 'account' | 'contact' | 'pricebook' | 'checkbox' | 'number' | 'money' | 'date'
+export type FieldType = 'text' | 'email' | 'tel' | 'url' | 'textarea' | 'select' | 'user' | 'account' | 'contact' | 'pricebook' | 'checkbox' | 'number' | 'money' | 'date' | 'datetime' | 'related'
 
 export interface FieldDef {
   key: string
@@ -26,5 +28,10 @@ export interface FieldSection {
 
 /** Valores iniciales para el formulario de edición a partir del registro. */
 export function formValuesOf(sections: FieldSection[], record: Record<string, unknown>) {
-  return Object.fromEntries(sections.flatMap((s) => s.fields).map((f) => [f.key, record[f.key] ?? '']))
+  const valueOf = (f: FieldDef) => {
+    if (f.type === 'related') return record.relatedId ? `${record.relatedType}:${record.relatedId}` : ''
+    const value = record[f.key] ?? ''
+    return f.type === 'datetime' && value ? toLocalInput(value as string) : value
+  }
+  return Object.fromEntries(sections.flatMap((s) => s.fields).map((f) => [f.key, valueOf(f)]))
 }

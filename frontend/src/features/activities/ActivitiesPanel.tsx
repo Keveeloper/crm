@@ -1,22 +1,22 @@
 import { useState } from 'react'
-import { CalendarClock, CheckCircle2, Circle, NotebookPen, Phone, Trash2, Users } from 'lucide-react'
+import { CalendarClock, CheckCircle2, NotebookPen, Phone, Trash2, Users } from 'lucide-react'
+import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { Section } from '@/components/PageHeader'
 import { UserPicker } from '@/components/records/pickers'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { TaskCheck } from '@/features/tasks/TaskCheck'
+import { isOverdue } from '@/features/tasks/config'
 import { errorMessage } from '@/lib/api'
-import { fmtDateTime } from '@/lib/format'
+import { fmtDateTime, toIso } from '@/lib/format'
 import { ACTIVITY_TYPE_LABELS } from '@/lib/labels'
 import { cn } from '@/lib/utils'
-import { useAuthStore } from '@/stores/auth.store'
-import type { Activity, ActivityType, RelatedType } from '@/types/api'
+import { useAuthStore, useCan } from '@/stores/auth.store'
+import type { ActivityType, RelatedType } from '@/types/api'
 import { useActivities, useActivityMutations } from './api'
 
 const ICONS = { task: CheckCircle2, call: Phone, meeting: Users, note: NotebookPen }
-
-/** Convierte el valor de <input type="datetime-local"> a ISO (y viceversa). */
-const toIso = (local: string) => (local ? new Date(local).toISOString() : null)
 
 /** Lista relacionada "Actividad": registrar tareas, llamadas, reuniones y notas. */
 export function ActivitiesPanel({
@@ -29,10 +29,8 @@ export function ActivitiesPanel({
   canEdit: boolean
 }) {
   const activities = useActivities(relatedType, relatedId)
-  const { update, remove } = useActivityMutations()
-
-  const toggle = (a: Activity) =>
-    update.mutate({ id: a.id, completed: !a.completedAt }, { onError: (e) => toast.error(errorMessage(e)) })
+  const { remove } = useActivityMutations()
+  const canTasks = useCan('tasks')
 
   return (
     <Section title="Actividad" aside={<span className="text-[13px] text-muted-foreground">{activities.data?.length ?? 0}</span>}>
@@ -41,28 +39,24 @@ export function ActivitiesPanel({
       <ul>
         {activities.data?.map((a) => {
           const Icon = ICONS[a.type]
-          const isOpenTask = a.type === 'task' && !a.completedAt
-          const overdue = isOpenTask && a.dueAt && new Date(a.dueAt) < new Date()
+          const overdue = isOverdue(a)
+          const subjectClass = cn('font-semibold', a.type === 'task' && a.completedAt && 'text-muted-foreground line-through')
           return (
             <li key={a.id} className="group flex gap-3 border-t border-[#F0F1F4] px-5 py-3">
               {a.type === 'task' ? (
-                <button
-                  type="button"
-                  disabled={!canEdit}
-                  onClick={() => toggle(a)}
-                  aria-label={a.completedAt ? 'Marcar como pendiente' : 'Marcar como completada'}
-                  className="mt-0.5 flex-none text-brand disabled:opacity-60"
-                >
-                  {a.completedAt ? <CheckCircle2 className="size-5 text-success" /> : <Circle className="size-5" />}
-                </button>
+                <TaskCheck task={a} disabled={!canEdit} />
               ) : (
                 <Icon className="mt-0.5 size-5 flex-none text-muted-foreground" />
               )}
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-baseline gap-x-2">
-                  <span className={cn('font-semibold', a.type === 'task' && a.completedAt && 'text-muted-foreground line-through')}>
-                    {a.subject}
-                  </span>
+                  {a.type === 'task' && canTasks ? (
+                    <Link to={`/tasks/${a.id}`} className={cn(subjectClass, 'hover:text-brand hover:underline')}>
+                      {a.subject}
+                    </Link>
+                  ) : (
+                    <span className={subjectClass}>{a.subject}</span>
+                  )}
                   <span className="text-xs text-muted-foreground">{ACTIVITY_TYPE_LABELS[a.type]}</span>
                 </div>
                 {a.description && <p className="mt-0.5 text-[13px] whitespace-pre-wrap text-[#374151]">{a.description}</p>}

@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { CheckCircle2, Circle, Users } from 'lucide-react'
+import { Users } from 'lucide-react'
 import { Link } from 'react-router'
 import { PageHeader, Section } from '@/components/PageHeader'
-import { useActivityMutations, useMyActivities } from '@/features/activities/api'
+import { useMyActivities } from '@/features/activities/api'
+import { TaskCheck } from '@/features/tasks/TaskCheck'
+import { isOverdue } from '@/features/tasks/config'
 import { api } from '@/lib/api'
 import { fmtDate, fmtDateTime, fmtMoney } from '@/lib/format'
 import { LEAD_STATUS_LABELS } from '@/lib/labels'
@@ -106,31 +108,40 @@ export function DashboardPage() {
 /** Tareas abiertas y próximas reuniones asignadas a mí. */
 function MyTasks() {
   const activities = useMyActivities()
-  const { update } = useActivityMutations()
-  const [now] = useState(() => Date.now())
+  const canTasks = useCan('tasks')
 
   return (
-    <Section title="Mis tareas y reuniones" aside={<span className="text-[13px] text-muted-foreground">{activities.data?.length ?? 0}</span>}>
+    <Section
+      title="Mis tareas y reuniones"
+      aside={
+        canTasks ? (
+          <Link to="/tasks" className="text-[13px] font-semibold text-brand hover:underline">
+            Ver todas las tareas
+          </Link>
+        ) : (
+          <span className="text-[13px] text-muted-foreground">{activities.data?.length ?? 0}</span>
+        )
+      }
+    >
       {activities.data?.length === 0 && <p className="px-5 pb-5 text-muted-foreground">No tienes pendientes. 🎉</p>}
       <ul>
         {activities.data?.map((a) => {
-          const overdue = a.type === 'task' && a.dueAt && new Date(a.dueAt).getTime() < now
+          const overdue = isOverdue(a)
           return (
             <li key={a.id} className="flex gap-3 border-t border-[#F0F1F4] px-5 py-3">
               {a.type === 'task' ? (
-                <button
-                  type="button"
-                  aria-label="Marcar como completada"
-                  onClick={() => update.mutate({ id: a.id, completed: !a.completedAt })}
-                  className="mt-0.5 flex-none text-brand"
-                >
-                  {a.completedAt ? <CheckCircle2 className="size-5 text-success" /> : <Circle className="size-5" />}
-                </button>
+                <TaskCheck task={a} />
               ) : (
                 <Users className="mt-0.5 size-5 flex-none text-muted-foreground" />
               )}
               <div className="min-w-0">
-                <div className="font-semibold">{a.subject}</div>
+                {a.type === 'task' && canTasks ? (
+                  <Link to={`/tasks/${a.id}`} className="font-semibold hover:text-brand hover:underline">
+                    {a.subject}
+                  </Link>
+                ) : (
+                  <div className="font-semibold">{a.subject}</div>
+                )}
                 <div className={cn('text-xs text-muted-foreground', overdue && 'font-semibold text-destructive')}>
                   {a.dueAt ? fmtDateTime(a.dueAt) : 'Sin fecha'}
                   {overdue && ' · vencida'}

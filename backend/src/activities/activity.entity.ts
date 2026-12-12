@@ -13,9 +13,15 @@ import type { User } from '../users/user.entity.js';
 export const ACTIVITY_TYPES = ['task', 'call', 'meeting', 'note'] as const;
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
 
+export const TASK_STATUSES = ['pending', 'in_progress', 'completed'] as const;
+export type TaskStatus = (typeof TASK_STATUSES)[number];
+
+export const TASK_PRIORITIES = ['low', 'medium', 'high'] as const;
+export type TaskPriority = (typeof TASK_PRIORITIES)[number];
+
 /**
- * Actividad ligada a un candidato, cuenta o contacto:
- * - task: tarea con fecha límite que se marca como completada
+ * Actividad ligada a un registro (candidato, cuenta, caso…):
+ * - task: tarea con fecha límite, estado y prioridad; puede no tener registro relacionado
  * - call: llamada registrada
  * - meeting: reunión / demo con fecha de inicio y fin
  * - note: nota libre
@@ -40,15 +46,21 @@ export class Activity extends AuditedEntity {
   @Column({ type: 'timestamptz', nullable: true })
   endAt: Date | null;
 
-  /** Cuándo se completó la tarea (null = pendiente). */
+  /** Cuándo se completó. Siempre va de la mano con `status`. */
   @Column({ type: 'timestamptz', nullable: true })
   completedAt: Date | null;
 
-  @Column({ type: 'varchar', length: 20 })
-  relatedType: RelatedType;
+  @Column({ type: 'varchar', length: 20, default: 'pending' })
+  status: TaskStatus;
 
-  @Column({ type: 'uuid' })
-  relatedId: string;
+  @Column({ type: 'varchar', length: 20, default: 'medium' })
+  priority: TaskPriority;
+
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  relatedType: RelatedType | null;
+
+  @Column({ type: 'uuid', nullable: true })
+  relatedId: string | null;
 
   @Index()
   @Column({ type: 'uuid', nullable: true })

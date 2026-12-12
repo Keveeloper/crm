@@ -8,8 +8,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { errorMessage } from '@/lib/api'
+import { toIso } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { AccountPicker, ContactPicker, PriceBookPicker, UserPicker } from './pickers'
+import { AccountPicker, ContactPicker, PriceBookPicker, RelatedPicker, UserPicker } from './pickers'
 import type { FieldDef, FieldSection } from './fields'
 
 type Values = Record<string, unknown>
@@ -73,10 +74,14 @@ export function RecordFormDialog({
       const numeric = new Set(
         sections.flatMap((s) => s.fields).filter((f) => f.type === 'number' || f.type === 'money').map((f) => f.key),
       )
+      const dateTimes = new Set(sections.flatMap((s) => s.fields).filter((f) => f.type === 'datetime').map((f) => f.key))
+      const toPayload = (k: string) => {
+        if (values[k] === '') return null
+        if (numeric.has(k)) return Number(values[k])
+        return dateTimes.has(k) ? toIso(values[k] as string) : values[k]
+      }
       const payload = Object.fromEntries(
-        keys
-          .filter((k) => !(numeric.has(k) && values[k] === ''))
-          .map((k) => [k, values[k] === '' ? null : numeric.has(k) ? Number(values[k]) : values[k]]),
+        keys.filter((k) => !(numeric.has(k) && values[k] === '')).map((k) => [k, toPayload(k)]),
       )
       if (isEdit && keys.length === 0) return onOpenChange(false)
       try {
@@ -173,6 +178,27 @@ export function RecordFormDialog({
             )}
           />
         )
+      case 'related':
+        return (
+          <Controller
+            control={form.control}
+            name={field.key}
+            rules={{ validate: (v) => !(v as string)?.endsWith(':') || 'Elige el registro de la lista' }}
+            render={({ field: f }) => (
+              <RelatedPicker
+                id={id}
+                value={(f.value as string) ?? ''}
+                valueLabel={labels[field.key]}
+                onChange={(value, label) => {
+                  f.onChange(value)
+                  setLabels((l) => ({ ...l, [field.key]: label }))
+                }}
+              />
+            )}
+          />
+        )
+      case 'datetime':
+        return <Input id={id} type="datetime-local" {...form.register(field.key, rules)} />
       case 'pricebook':
         return (
           <Controller

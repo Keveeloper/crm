@@ -11,8 +11,8 @@ export const ROLE_LABELS: Record<Role, string> = {
 
 export const ROLE_DESCRIPTIONS: Record<Role, string> = {
   admin: 'Acceso total, incluida la gestión de usuarios y permisos.',
-  sales: 'Gestiona candidatos, cuentas, contactos, oportunidades y cotizaciones. Consulta el resto.',
-  support: 'Gestiona casos. Consulta cuentas y contactos.',
+  sales: 'Gestiona candidatos, cuentas, contactos, oportunidades, cotizaciones y tareas. Consulta el resto.',
+  support: 'Gestiona casos y tareas. Consulta cuentas y contactos.',
   readonly: 'Puede ver todos los módulos de ventas sin modificar nada.',
   custom: 'Permisos definidos módulo por módulo.',
   integration: 'Usuario técnico de una API Key.',
@@ -23,6 +23,13 @@ const date = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium' })
 
 export const fmtDateTime = (value?: string | null) => (value ? dateTime.format(new Date(value)) : '—')
 export const fmtDate = (value?: string | null) => (value ? date.format(new Date(value)) : '—')
+
+/** Valor de <input type="datetime-local"> (hora local) a ISO, y viceversa. */
+export const toIso = (local: string) => (local ? new Date(local).toISOString() : null)
+export const toLocalInput = (iso: string) => {
+  const d = new Date(iso)
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
+}
 
 /** Fecha sin hora (AAAA-MM-DD). Se lee en UTC para que no se corra un día. */
 const day = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeZone: 'UTC' })
@@ -45,6 +52,7 @@ export const initials = (name?: string) =>
 
 export const MODULE_LABELS: Record<AppModuleKey, string> = {
   dashboard: 'Inicio',
+  tasks: 'Tareas',
   leads: 'Candidatos',
   accounts: 'Cuentas',
   contacts: 'Contactos',

@@ -4,6 +4,7 @@
  */
 export const APP_MODULES = [
   'dashboard',
+  'tasks',
   'leads',
   'accounts',
   'contacts',
@@ -47,6 +48,7 @@ const SALES_MODULES: AppModuleKey[] = [
 ];
 const INTEGRATION_MODULES: AppModuleKey[] = [
   ...SALES_MODULES,
+  'tasks',
   'products',
   'cases',
 ];
@@ -62,13 +64,15 @@ export function permissionsForRole(role: Role): Permissions {
       case 'sales':
         result[module] = SALES_MODULES.includes(module)
           ? p(true, true, false)
-          : module === 'users'
-            ? p(false, false, false)
-            : p(true, false, false);
+          : module === 'tasks'
+            ? p(true, true, true)
+            : module === 'users'
+              ? p(false, false, false)
+              : p(true, false, false);
         break;
       case 'support':
         result[module] =
-          module === 'cases'
+          module === 'cases' || module === 'tasks'
             ? p(true, true, true)
             : ['dashboard', 'accounts', 'contacts'].includes(module)
               ? p(true, false, false)

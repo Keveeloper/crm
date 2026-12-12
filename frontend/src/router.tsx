@@ -22,6 +22,8 @@ import { ProductDetailPage } from '@/features/products/ProductDetailPage'
 import { ProductsPage } from '@/features/products/ProductsPage'
 import { QuoteDetailPage } from '@/features/quotes/QuoteDetailPage'
 import { QuotesPage } from '@/features/quotes/QuotesPage'
+import { TaskDetailPage } from '@/features/tasks/TaskDetailPage'
+import { TasksPage } from '@/features/tasks/TasksPage'
 import { UserDetailPage } from '@/features/users/UserDetailPage'
 import { UsersPage } from '@/features/users/UsersPage'
 import { AppLayout } from '@/layouts/AppLayout'
@@ -29,6 +31,7 @@ import type { AppModuleKey } from '@/types/api'
 
 /** Registros con historial completo en /<módulo>/:id/history. */
 const WITH_HISTORY: AppModuleKey[] = [
+  'tasks',
   'leads',
   'accounts',
   'contacts',
@@ -57,6 +60,8 @@ export const router = createBrowserRouter([
           { index: true, element: <DashboardPage /> },
           { path: 'users', element: <Guard module="users"><UsersPage /></Guard> },
           { path: 'users/:id', element: <Guard module="users"><UserDetailPage /></Guard> },
+          { path: 'tasks', element: <Guard module="tasks"><TasksPage /></Guard> },
+          { path: 'tasks/:id', element: <Guard module="tasks"><TaskDetailPage /></Guard> },
           { path: 'leads', element: <Guard module="leads"><LeadsPage /></Guard> },
           { path: 'leads/:id', element: <Guard module="leads"><LeadDetailPage /></Guard> },
           { path: 'accounts', element: <Guard module="accounts"><AccountsPage /></Guard> },

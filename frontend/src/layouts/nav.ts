@@ -3,6 +3,7 @@ import {
   CircleHelp,
   FileText,
   LayoutGrid,
+  ListTodo,
   Package,
   Tags,
   TrendingUp,
@@ -23,6 +24,7 @@ export interface NavItem {
 /** Pestañas del header (las que el usuario puede ver). */
 export const NAV_ITEMS: NavItem[] = [
   { module: 'dashboard', label: 'Inicio', to: '/', icon: LayoutGrid, iconClass: 'bg-[#E6EFF8] text-[#1F5C99]' },
+  { module: 'tasks', label: 'Tareas', to: '/tasks', icon: ListTodo, iconClass: 'bg-[#FFF4E5] text-[#B54708]' },
   { module: 'leads', label: 'Candidatos', to: '/leads', icon: UserPlus, iconClass: 'bg-[#E6F7F5] text-[#0E9384]' },
   { module: 'accounts', label: 'Cuentas', to: '/accounts', icon: Building2, iconClass: 'bg-[#E6EFF8] text-[#1F5C99]' },
   { module: 'contacts', label: 'Contactos', to: '/contacts', icon: User, iconClass: 'bg-[#F4EEFF] text-[#7A3EE8]' },

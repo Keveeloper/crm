@@ -1,6 +1,6 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
-import type { Paginated } from '@/types/api'
+import type { Paginated, RelatedType } from '@/types/api'
 
 export type ListParams = Record<string, string | number | boolean | undefined>
 
@@ -8,9 +8,13 @@ export type ListParams = Record<string, string | number | boolean | undefined>
  * Hooks de TanStack Query para un recurso REST estándar de la API:
  * GET /recurso, GET /recurso/:id, POST, PATCH /:id, DELETE /:id.
  * El historial del registro se refresca al actualizar.
+ * `alsoRefresh`: otros recursos que muestran los mismos datos (ej. tareas y actividades).
  */
-export function createCrudHooks<T extends { id: string }, TInput = Partial<T>>(resource: string) {
+export function createCrudHooks<T extends { id: string }, TInput = Partial<T>>(resource: string, alsoRefresh: string[] = []) {
   const key = [resource]
+  const refresh = (queryClient: QueryClient) => {
+    for (const r of [resource, ...alsoRefresh]) queryClient.invalidateQueries({ queryKey: [r] })
+  }
 
   return {
     useList(params: ListParams) {
@@ -34,7 +38,7 @@ export function createCrudHooks<T extends { id: string }, TInput = Partial<T>>(r
       return useMutation({
         mutationFn: async ({ data, allowDuplicates }: { data: TInput; allowDuplicates?: boolean }) =>
           (await api.post<T>(`/${resource}`, data, { params: allowDuplicates ? { allowDuplicates } : {} })).data,
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: key }),
+        onSuccess: () => refresh(queryClient),
       })
     },
 
@@ -43,7 +47,7 @@ export function createCrudHooks<T extends { id: string }, TInput = Partial<T>>(r
       return useMutation({
         mutationFn: async (data: TInput) => (await api.patch<T>(`/${resource}/${id}`, data)).data,
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: key })
+          refresh(queryClient)
           queryClient.invalidateQueries({ queryKey: ['history', resource, id] })
         },
       })
@@ -53,7 +57,7 @@ export function createCrudHooks<T extends { id: string }, TInput = Partial<T>>(r
       const queryClient = useQueryClient()
       return useMutation({
         mutationFn: async (id: string) => api.delete(`/${resource}/${id}`),
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: key }),
+        onSuccess: () => refresh(queryClient),
       })
     },
   }
@@ -76,6 +80,30 @@ export function useAccountOptions(search: string) {
       (await api.get<{ id: string; name: string; taxId: string | null }[]>('/accounts/lookup', { params: { search } }))
         .data,
     placeholderData: keepPreviousData,
+  })
+}
+
+/** Nombre con el que se reconoce cada tipo de registro en el buscador. */
+const RECORD_LABEL: Record<RelatedType, (r: Record<string, string | null>) => string> = {
+  leads: (r) => [r.company, r.name].filter(Boolean).join(' · '),
+  accounts: (r) => r.name ?? '',
+  contacts: (r) => r.name ?? '',
+  opportunities: (r) => r.name ?? '',
+  cases: (r) => `${r.number} · ${r.subject}`,
+}
+
+/** Búsqueda de registros de cualquier tipo (para el "Relacionado con" de una tarea). */
+export function useRecordOptions(type: RelatedType | null, search: string) {
+  return useQuery({
+    queryKey: [type, 'list', 'options', search],
+    enabled: !!type,
+    queryFn: async () => {
+      const params = { search: search || undefined, limit: 20 }
+      const { data } = (await api.get<Paginated<Record<string, string | null> & { id: string }>>(`/${type}`, { params })).data
+      // Un candidato convertido ya no se trabaja: sus actividades pasaron a la cuenta.
+      return data.filter((r) => !(type === 'leads' && r.status === 'converted')).map((r) => ({ id: r.id, name: RECORD_LABEL[type!](r) }))
+    },
+    placeholderData: (previous, query) => (query?.queryKey[0] === type ? previous : undefined),
   })
 }
 

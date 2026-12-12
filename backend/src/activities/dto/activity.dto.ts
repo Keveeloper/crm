@@ -7,6 +7,7 @@ import {
   IsString,
   IsUUID,
   Length,
+  MaxLength,
 } from 'class-validator';
 import { OptionalNotNull } from '../../common/decorators/optional.decorator.js';
 import {
@@ -15,9 +16,10 @@ import {
 } from '../../common/database/related-record.js';
 import { ACTIVITY_TYPES, type ActivityType } from '../activity.entity.js';
 
-class ActivityFieldsDto {
+export class ActivityFieldsDto {
   @IsOptional()
   @IsString()
+  @MaxLength(10_000)
   description?: string | null;
 
   /** Fecha límite (tarea) o inicio (reunión / llamada), ISO 8601. */
