@@ -5,6 +5,7 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
+import type { TaxIdType } from '../common/tax-id.js';
 
 /** Empresa que usa el CRM (tenant). Debugploy es la primera. Sus datos salen en las cotizaciones. */
 @Entity('organizations')
@@ -14,6 +15,10 @@ export class Organization {
 
   @Column({ length: 150 })
   name: string;
+
+  /** Tipo de documento, tal como se imprime (NIT, C.C., RUC…). */
+  @Column({ type: 'varchar', length: 20, default: 'NIT' })
+  taxIdType: TaxIdType;
 
   @Column({ type: 'varchar', length: 30, nullable: true })
   taxId: string | null;

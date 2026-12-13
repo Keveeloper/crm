@@ -1,8 +1,8 @@
-/** Límite del backend para el logo (data URL). */
+/** Límite del backend para cada imagen (data URL). */
 const MAX_LENGTH = 90_000
 
 /** Reduce la imagen hasta que quepa y la devuelve como PNG en data URL (conserva la transparencia). */
-export async function resizeLogo(file: File): Promise<string> {
+export async function resizeImage(file: File): Promise<string> {
   const image = await createImageBitmap(file)
   const canvas = document.createElement('canvas')
   let scale = Math.min(1, 600 / image.width, 200 / image.height)

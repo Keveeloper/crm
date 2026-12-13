@@ -18,6 +18,7 @@ import type {
   RelatedType,
   TaskPriority,
   TaskStatus,
+  TaxIdType,
 } from '@/types/api'
 
 export const LEAD_STATUS_LABELS: Record<LeadStatus, string> = {
@@ -41,6 +42,20 @@ export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
   prospect: 'Prospecto',
   customer: 'Cliente',
   partner: 'Socio',
+}
+
+export const TAX_ID_TYPE_LABELS: Record<TaxIdType, string> = {
+  NIT: 'NIT',
+  'C.C.': 'C.C. (cédula de ciudadanía)',
+  'C.E.': 'C.E. (cédula de extranjería)',
+  Pasaporte: 'Pasaporte',
+  RUT: 'RUT',
+  RUC: 'RUC',
+  RFC: 'RFC',
+  CUIT: 'CUIT',
+  RIF: 'RIF',
+  CNPJ: 'CNPJ',
+  'Tax ID': 'Tax ID',
 }
 
 export const INDUSTRY_LABELS: Record<Industry, string> = {

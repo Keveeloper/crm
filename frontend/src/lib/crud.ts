@@ -77,7 +77,7 @@ export function useAccountOptions(search: string) {
   return useQuery({
     queryKey: ['accounts', 'lookup', search],
     queryFn: async () =>
-      (await api.get<{ id: string; name: string; taxId: string | null }[]>('/accounts/lookup', { params: { search } }))
+      (await api.get<{ id: string; name: string; taxIdType: string; taxId: string | null }[]>('/accounts/lookup', { params: { search } }))
         .data,
     placeholderData: keepPreviousData,
   })

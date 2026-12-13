@@ -13,7 +13,7 @@ import { ACCOUNT_SECTIONS, accountsApi } from './config'
 
 const COLUMNS: Column<Account>[] = [
   { label: 'Nombre', render: (a) => a.name },
-  { label: 'NIT', render: (a) => a.taxId },
+  { label: 'Documento', render: (a) => a.taxId },
   { label: 'Tipo', render: (a) => <Tag color={statusColor(a.type)}>{ACCOUNT_TYPE_LABELS[a.type]}</Tag> },
   { label: 'Industria', render: (a) => a.industry && INDUSTRY_LABELS[a.industry], className: 'hidden md:table-cell' },
   { label: 'Ciudad', render: (a) => a.city, className: 'hidden md:table-cell' },
@@ -52,7 +52,7 @@ export function AccountsPage() {
         onSearch={setSearch}
         page={page}
         onPage={setPage}
-        searchPlaceholder="Buscar por nombre, NIT o ciudad"
+        searchPlaceholder="Buscar por nombre, documento o ciudad"
         emptyText="No hay cuentas. Se crean al convertir candidatos o con «Nueva cuenta»."
         filters={
           <FilterChips
@@ -76,6 +76,7 @@ export function AccountsPage() {
           onOpenChange={setCreating}
           title="Nueva cuenta"
           sections={ACCOUNT_SECTIONS}
+          initialValues={{ taxIdType: 'NIT' }}
           submitLabel="Crear cuenta"
           duplicateLinks={{ accounts: '/accounts' }}
           onSubmit={async (values, { allowDuplicates }) => {

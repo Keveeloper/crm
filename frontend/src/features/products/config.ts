@@ -28,6 +28,7 @@ export const NEW_PRODUCT = { family: 'software', billingPeriod: 'monthly', taxRa
 
 export const PRODUCT_FIELD_LABELS: Record<string, string> = {
   ...Object.fromEntries(PRODUCT_SECTIONS.flatMap((s) => s.fields).map((f) => [f.key, f.label])),
+  // Ya no existe; se conserva para leer los cambios viejos del historial.
   proposal: 'Propuesta para el PDF',
 }
 

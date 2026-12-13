@@ -49,9 +49,13 @@ export interface User extends Audited {
   lastLoginAt: string | null
 }
 
+/** Tipo de documento de una empresa o persona, tal como se imprime. */
+export type TaxIdType = 'NIT' | 'C.C.' | 'C.E.' | 'Pasaporte' | 'RUT' | 'RUC' | 'RFC' | 'CUIT' | 'RIF' | 'CNPJ' | 'Tax ID'
+
 export interface Organization {
   id: string
   name: string
+  taxIdType: TaxIdType
   taxId: string | null
   address: string | null
   city: string | null
@@ -130,6 +134,7 @@ export interface Account extends Audited {
   name: string
   type: AccountType
   industry: Industry | null
+  taxIdType: TaxIdType
   taxId: string | null
   website: string | null
   phone: string | null
@@ -223,30 +228,6 @@ export interface DuplicatesError {
 export type ProductFamily = 'software' | 'services' | 'support'
 export type BillingPeriod = 'one_time' | 'monthly' | 'yearly'
 
-export interface ProposalBlock {
-  title: string
-  text?: string | null
-}
-
-/** Contenido comercial del producto para el PDF de la cotización. */
-export interface Proposal {
-  kicker?: string | null
-  title: string
-  highlight?: string | null
-  intro?: string | null
-  tags?: string[]
-  priceNote?: string | null
-  totalNote?: string | null
-  modules?: ProposalBlock[]
-  benefits?: string[]
-  extras?: string[]
-  extrasNote?: string | null
-  steps?: ProposalBlock[]
-  ctaTitle?: string | null
-  ctaText?: string | null
-  disclaimer?: string | null
-}
-
 export interface Product extends Audited {
   name: string
   code: string | null
@@ -256,8 +237,6 @@ export interface Product extends Audited {
   billingPeriod: BillingPeriod
   isActive: boolean
   description: string | null
-  /** Solo en el detalle. */
-  proposal?: Proposal | null
   externalId: string | null
 }
 
@@ -336,6 +315,41 @@ export interface Quote extends Audited {
   total: number
   /** Solo en el detalle. */
   items?: LineItem[]
+}
+
+export type CompanyField = 'name' | 'taxId' | 'address' | 'city' | 'phone' | 'email' | 'website'
+export type ClientField = 'taxId' | 'address' | 'city' | 'phone' | 'contact' | 'email'
+export type QuoteField = 'date' | 'validUntil' | 'opportunity' | 'preparedBy'
+export type ItemColumn = 'description' | 'quantity' | 'unitPrice' | 'billing' | 'discount' | 'tax'
+
+/** Lo que define cómo se ve el PDF de una cotización. */
+export interface QuoteDesign {
+  title: string
+  color: string
+  /** Data URL; vacío: el logo de la empresa. */
+  logo: string | null
+  companyFields: CompanyField[]
+  clientFields: ClientField[]
+  quoteFields: QuoteField[]
+  itemColumns: ItemColumn[]
+  showNotes: boolean
+  signature: string | null
+  signerName: string | null
+  signerRole: string | null
+  clientSignature: boolean
+}
+
+/** Plantilla en la lista para elegir. */
+export interface QuoteTemplateOption {
+  id: string
+  name: string
+  isDefault: boolean
+  updatedAt: string
+}
+
+export interface QuoteTemplate extends Audited, QuoteDesign {
+  name: string
+  isDefault: boolean
 }
 
 export interface PriceBook extends Audited {

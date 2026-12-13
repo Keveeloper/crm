@@ -12,7 +12,6 @@ import { AuditInfo, RecordHistory } from '@/features/history/RecordHistory'
 import { errorMessage } from '@/lib/api'
 import { useCan } from '@/stores/auth.store'
 import { PRODUCT_SECTIONS, productsApi } from './config'
-import { ProposalSection } from './ProposalSection'
 
 export function ProductDetailPage() {
   const { id = '' } = useParams()
@@ -62,10 +61,7 @@ export function ProductDetailPage() {
             <AuditInfo record={p} />
           </Section>
         </div>
-        <div className="flex flex-col gap-5">
-          <ProposalSection product={p} canEdit={canEdit} />
-          <RecordHistory entityType="products" recordId={p.id} />
-        </div>
+        <RecordHistory entityType="products" recordId={p.id} />
       </div>
 
       {editing && (

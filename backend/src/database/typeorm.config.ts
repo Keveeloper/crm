@@ -13,6 +13,7 @@ import { Opportunity } from '../opportunities/opportunity.entity.js';
 import { PriceBookEntry } from '../pricebooks/price-book-entry.entity.js';
 import { PriceBook } from '../pricebooks/price-book.entity.js';
 import { Product } from '../products/product.entity.js';
+import { QuoteTemplate } from '../quote-templates/quote-template.entity.js';
 import { QuoteItem } from '../quotes/quote-item.entity.js';
 import { Quote } from '../quotes/quote.entity.js';
 import { FieldHistory } from '../history/field-history.entity.js';
@@ -38,6 +39,7 @@ export const ENTITIES = [
   OpportunityItem,
   Quote,
   QuoteItem,
+  QuoteTemplate,
   SupportCase,
 ];
 

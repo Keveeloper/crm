@@ -22,6 +22,8 @@ import { PriceBookDetailPage } from '@/features/pricebooks/PriceBookDetailPage'
 import { PriceBooksPage } from '@/features/pricebooks/PriceBooksPage'
 import { ProductDetailPage } from '@/features/products/ProductDetailPage'
 import { ProductsPage } from '@/features/products/ProductsPage'
+import { QuoteTemplatePage } from '@/features/quote-templates/QuoteTemplatePage'
+import { QuoteTemplatesPage } from '@/features/quote-templates/QuoteTemplatesPage'
 import { QuoteDetailPage } from '@/features/quotes/QuoteDetailPage'
 import { QuotesPage } from '@/features/quotes/QuotesPage'
 import { TaskDetailPage } from '@/features/tasks/TaskDetailPage'
@@ -84,6 +86,9 @@ export const router = createBrowserRouter([
           { path: 'cases', element: <Guard module="cases"><CasesPage /></Guard> },
           { path: 'cases/:id', element: <Guard module="cases"><CaseDetailPage /></Guard> },
           { path: 'company', element: <AdminOnly><CompanyPage /></AdminOnly> },
+          { path: 'quote-templates', element: <AdminOnly><QuoteTemplatesPage /></AdminOnly> },
+          { path: 'quote-templates/new', element: <AdminOnly><QuoteTemplatePage /></AdminOnly> },
+          { path: 'quote-templates/:id', element: <AdminOnly><QuoteTemplatePage /></AdminOnly> },
           { path: 'api-keys', element: <AdminOnly><ApiKeysPage /></AdminOnly> },
           ...WITH_HISTORY.map((module) => ({
             path: `${module}/:id/history`,

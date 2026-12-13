@@ -45,7 +45,7 @@ export function AccountDetailPage() {
         <ArrowLeft className="size-4" /> Cuentas
       </Link>
       <PageHeader
-        kicker={a.taxId ? `Cuenta · NIT ${a.taxId}` : 'Cuenta'}
+        kicker={a.taxId ? `Cuenta · ${a.taxIdType} ${a.taxId}` : 'Cuenta'}
         title={a.name}
         actions={
           <>

@@ -1,6 +1,6 @@
 import type { FieldSection } from '@/components/records/fields'
 import { createCrudHooks } from '@/lib/crud'
-import { ACCOUNT_TYPE_LABELS, INDUSTRY_LABELS, optionsOf } from '@/lib/labels'
+import { ACCOUNT_TYPE_LABELS, INDUSTRY_LABELS, TAX_ID_TYPE_LABELS, optionsOf } from '@/lib/labels'
 import type { Account } from '@/types/api'
 
 export const accountsApi = createCrudHooks<Account, Record<string, unknown>>('accounts')
@@ -10,7 +10,8 @@ export const ACCOUNT_SECTIONS: FieldSection[] = [
     title: 'Información de la cuenta',
     fields: [
       { key: 'name', label: 'Nombre', required: true },
-      { key: 'taxId', label: 'NIT' },
+      { key: 'taxIdType', label: 'Tipo de documento', type: 'select', options: optionsOf(TAX_ID_TYPE_LABELS) },
+      { key: 'taxId', label: 'Número de documento' },
       { key: 'type', label: 'Tipo', type: 'select', options: optionsOf(ACCOUNT_TYPE_LABELS) },
       { key: 'industry', label: 'Industria', type: 'select', options: optionsOf(INDUSTRY_LABELS) },
       { key: 'ownerId', label: 'Propietario', type: 'user' },

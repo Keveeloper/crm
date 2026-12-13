@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { api, errorMessage } from '@/lib/api'
 import { createCrudHooks } from '@/lib/crud'
 import { useAuthStore } from '@/stores/auth.store'
+import { downloadBlob } from '@/lib/download'
 import { fmtMoney } from '@/lib/format'
 import type { Quote, QuoteStatus } from '@/types/api'
 
@@ -65,17 +66,12 @@ export function useQuoteSync() {
   })
 }
 
-/** Descarga el PDF (la petición necesita el token, por eso no es un enlace normal). */
+/** Descarga el PDF con la plantilla elegida (sin elegir, la predeterminada). */
 export function useQuotePdf() {
   return useMutation({
-    mutationFn: async (quote: Quote) => {
-      const { data } = await api.get<Blob>(`/quotes/${quote.id}/pdf`, { responseType: 'blob' })
-      const url = URL.createObjectURL(data)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `${quote.number}.pdf`
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(url), 10_000)
+    mutationFn: async ({ quote, templateId }: { quote: Quote; templateId?: string }) => {
+      const { data } = await api.get<Blob>(`/quotes/${quote.id}/pdf`, { params: { templateId }, responseType: 'blob' })
+      downloadBlob(data, `${quote.number}.pdf`)
     },
     onError: () => toast.error('No se pudo generar el PDF'),
   })

@@ -6,6 +6,7 @@ import {
   ManyToOne,
   type Relation,
 } from 'typeorm';
+import type { TaxIdType } from '../common/tax-id.js';
 import { AuditedEntity } from '../common/entities/audited.entity.js';
 import type { PriceBook } from '../pricebooks/price-book.entity.js';
 import type { User } from '../users/user.entity.js';
@@ -39,7 +40,11 @@ export class Account extends AuditedEntity {
   @Column({ type: 'varchar', length: 20, nullable: true })
   industry: Industry | null;
 
-  /** NIT. */
+  /** Tipo de documento (NIT, C.C., RUC…). */
+  @Column({ type: 'varchar', length: 20, default: 'NIT' })
+  taxIdType: TaxIdType;
+
+  /** Número del documento. */
   @Index()
   @Column({ type: 'varchar', length: 30, nullable: true })
   taxId: string | null;

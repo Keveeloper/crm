@@ -1,6 +1,5 @@
 import { Column, Entity, Index } from 'typeorm';
 import { numericTransformer } from '../common/database/numeric.transformer.js';
-import type { Proposal } from './proposal.js';
 import { AuditedEntity } from '../common/entities/audited.entity.js';
 
 export const PRODUCT_FAMILIES = ['software', 'services', 'support'] as const;
@@ -58,10 +57,6 @@ export class Product extends AuditedEntity {
 
   @Column({ type: 'text', nullable: true })
   description: string | null;
-
-  /** Contenido comercial para el PDF de la cotización. Solo se carga en el detalle. */
-  @Column({ type: 'jsonb', nullable: true, select: false })
-  proposal?: Proposal | null;
 
   /** Id del plan o producto en el sistema externo. */
   @Column({ type: 'varchar', length: 100, nullable: true })

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Building2, KeyRound, LogOut, Menu, Users } from 'lucide-react'
+import { Building2, KeyRound, LayoutTemplate, LogOut, Menu, Users } from 'lucide-react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import {
@@ -97,6 +97,11 @@ export function AppLayout() {
               {user.role === 'admin' && (
                 <DropdownMenuItem className="gap-2.5 px-4 py-3" onClick={() => navigate('/company')}>
                   <Building2 className="size-4" /> Mi empresa
+                </DropdownMenuItem>
+              )}
+              {user.role === 'admin' && (
+                <DropdownMenuItem className="gap-2.5 px-4 py-3" onClick={() => navigate('/quote-templates')}>
+                  <LayoutTemplate className="size-4" /> Plantillas de cotización
                 </DropdownMenuItem>
               )}
               {user.role === 'admin' && (

@@ -17,6 +17,7 @@ import { RequirePermission } from '../common/permissions/require-permission.deco
 import {
   CreateQuoteDto,
   ListQuotesQueryDto,
+  QuotePdfQueryDto,
   UpdateQuoteDto,
   UpdateQuoteStatusDto,
 } from './dto/quote.dto.js';
@@ -40,11 +41,15 @@ export class QuotesController {
     return this.quotes.findOne(id);
   }
 
+  /** Sin `templateId` usa la plantilla predeterminada. */
   @Get(':id/pdf')
   @RequirePermission('quotes', 'view')
   @ApiProduces('application/pdf')
-  async pdf(@Param('id', ParseUUIDPipe) id: string) {
-    const { number, file } = await this.quotes.pdf(id);
+  async pdf(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() { templateId }: QuotePdfQueryDto,
+  ) {
+    const { number, file } = await this.quotes.pdf(id, templateId);
     return new StreamableFile(file, {
       type: 'application/pdf',
       disposition: `inline; filename="${number}.pdf"`,

@@ -1,4 +1,3 @@
-import { isDeepStrictEqual } from 'node:util';
 import {
   ConflictException,
   Injectable,
@@ -56,7 +55,6 @@ export class ProductsService {
       this.repo.createQueryBuilder('product'),
       'product',
     )
-      .addSelect('product.proposal')
       .where('product.id = :id AND product.organizationId = :org', {
         id,
         org: this.auth.requireUser().organizationId,
@@ -91,21 +89,8 @@ export class ProductsService {
         { ...dto, updatedById: me.id },
       ),
     );
-    const after = await this.findOne(id);
-    const { proposal, ...fields } = dto;
-    // El contenido de la propuesta es largo: en el historial solo queda que cambió.
-    const proposalChanged =
-      proposal !== undefined &&
-      !isDeepStrictEqual(before.proposal, after.proposal);
-    await this.history.recordChanges(
-      ENTITY,
-      Object.assign({}, before, { proposal: null }),
-      {
-        ...fields,
-        ...(proposalChanged && { proposal: proposal ? 'updated' : 'removed' }),
-      },
-    );
-    return after;
+    await this.history.recordChanges(ENTITY, before, dto);
+    return this.findOne(id);
   }
 
   /** Las cotizaciones guardan una copia del producto: borrarlo no las afecta. */

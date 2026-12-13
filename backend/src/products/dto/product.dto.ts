@@ -1,4 +1,4 @@
-import { Transform, Type } from 'class-transformer';
+import { Transform } from 'class-transformer';
 import {
   IsBoolean,
   IsIn,
@@ -9,7 +9,6 @@ import {
   Max,
   MaxLength,
   Min,
-  ValidateNested,
 } from 'class-validator';
 import { OptionalNotNull } from '../../common/decorators/optional.decorator.js';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto.js';
@@ -19,7 +18,6 @@ import {
   type BillingPeriod,
   type ProductFamily,
 } from '../product.entity.js';
-import { ProposalDto } from './proposal.dto.js';
 
 class ProductFieldsDto {
   @IsOptional()
@@ -50,12 +48,6 @@ class ProductFieldsDto {
   @IsString()
   @MaxLength(2000)
   description?: string | null;
-
-  /** Contenido comercial del PDF (null para quitarlo). */
-  @IsOptional()
-  @ValidateNested()
-  @Type(() => ProposalDto)
-  proposal?: ProposalDto | null;
 
   @IsOptional()
   @IsString()

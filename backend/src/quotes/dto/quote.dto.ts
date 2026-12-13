@@ -113,6 +113,12 @@ export class UpdateQuoteStatusDto {
   status: QuoteStatus;
 }
 
+export class QuotePdfQueryDto {
+  @IsOptional()
+  @IsUUID()
+  templateId?: string;
+}
+
 export class ListQuotesQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsIn(QUOTE_STATUSES)

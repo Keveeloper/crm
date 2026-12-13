@@ -300,7 +300,7 @@ export function RecordFormDialog({
                       <span className="text-muted-foreground">
                         {' '}
                         · {type === 'accounts' ? 'Cuenta' : 'Candidato'}
-                        {d.taxId && ` · NIT ${d.taxId}`}
+                        {d.taxId && ` · ${d.taxId}`}
                         {d.email && ` · ${d.email}`}
                       </span>
                     </li>

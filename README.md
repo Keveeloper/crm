@@ -54,6 +54,7 @@ src/
   pricebooks/     listas de precios: precios especiales por producto
   opportunities/  oportunidades: tablero por etapas, tipo Nueva venta / Renovación
   quotes/         cotizaciones: líneas, totales, estados y PDF
+  quote-templates/ plantillas del PDF: logo, campos, columnas y firmas
   cases/          casos de servicio al cliente
   common/         AuditedEntity, permisos, paginación, helpers
   database/       configuración de TypeORM y migraciones
@@ -123,10 +124,18 @@ Solo las renovaciones (`type: "renewal"`) creadas con una API Key pueden quedar 
 - Una oportunidad puede tener varias cotizaciones, pero una sola **sincronizada**: `PUT /quotes/:id/sync`. La oportunidad toma sus productos (`items`) y su valor sin IVA, y los sigue si la cotización cambia. Sincronizar otra la reemplaza.
 - Con una sincronizada, el valor de la oportunidad no se cambia a mano (**409**). `DELETE /quotes/:id/sync` la suelta; la oportunidad conserva los productos y el valor que tenía.
 - Solo puede haber una aceptada por oportunidad. Al aceptarla queda sincronizada, y mientras siga aceptada no se puede soltar ni cambiar por otra.
-- `GET /quotes/{id}/pdf` genera el PDF con los datos de **Mi empresa** (menú del avatar).
-- La portada del PDF (título, módulos, beneficios, pasos) sale de la **Propuesta para el PDF** del producto. Al enviar la cotización se guarda una copia: cambiar el producto no altera lo ya enviado. Si se envió sin propuesta, usa la actual del producto.
-- El PDF usa los colores y la fuente de la interfaz (`quote-pdf.theme.ts`): si cambian en `index.css`, cámbialos también ahí.
-- Cada línea tiene `billingPeriod` (`one_time`, `monthly`, `yearly`; por defecto el del producto) y `condition`, el texto de la columna Condición.
+- `GET /quotes/{id}/pdf?templateId=…` genera el PDF con esa plantilla; sin `templateId`, con la predeterminada. Si la empresa no tiene plantillas, usa un diseño básico.
+- Cada línea tiene `billingPeriod` (`one_time`, `monthly`, `yearly`; por defecto el del producto) y `condition`, el texto que reemplaza al cobro en el PDF.
+
+### Plantillas de cotización
+
+Las arma un administrador (menú del avatar → **Plantillas de cotización**). Cada una define el título, el color, el logo (vacío: el de **Mi empresa**), los datos de la empresa, del cliente y de la cotización que se muestran, las columnas de productos, la firma del representante legal y el espacio para la del cliente.
+
+- `GET /quote-templates` (permiso de ver cotizaciones) devuelve solo los nombres, para elegir. El diseño y la firma solo los ve un administrador.
+- `POST /quote-templates/preview` devuelve un PDF de ejemplo con el diseño enviado, sin guardarlo.
+- Siempre hay una predeterminada: la primera que se crea, hasta que se marque otra.
+- El PDF se genera al descargarlo: si cambia la plantilla, también cambian las descargas de cotizaciones ya enviadas.
+- El tipo de documento (`taxIdType`: NIT, C.C., RUC…) se elige en la empresa y en cada cuenta.
 
 ### Listas de precios
 

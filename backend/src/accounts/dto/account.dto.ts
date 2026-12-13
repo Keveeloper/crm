@@ -12,6 +12,7 @@ import {
 } from 'class-validator';
 import { OptionalNotNull } from '../../common/decorators/optional.decorator.js';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto.js';
+import { TAX_ID_TYPES, type TaxIdType } from '../../common/tax-id.js';
 import {
   ACCOUNT_TYPES,
   INDUSTRIES,
@@ -29,7 +30,12 @@ class AccountFieldsDto {
   @IsIn(INDUSTRIES)
   industry?: Industry | null;
 
-  /** NIT. */
+  /** Tipo de documento: se imprime antes del número. */
+  @OptionalNotNull()
+  @IsIn(TAX_ID_TYPES)
+  taxIdType?: TaxIdType;
+
+  /** Número del documento. */
   @IsOptional()
   @IsString()
   @MaxLength(30)

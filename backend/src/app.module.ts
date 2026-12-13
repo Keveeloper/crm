@@ -20,6 +20,7 @@ import { HistoryModule } from './history/history.module.js';
 import { LeadsModule } from './leads/leads.module.js';
 import { OpportunitiesModule } from './opportunities/opportunities.module.js';
 import { OrganizationsModule } from './organizations/organizations.module.js';
+import { QuoteTemplatesModule } from './quote-templates/quote-templates.module.js';
 import { PriceBooksModule } from './pricebooks/price-books.module.js';
 import { ProductsModule } from './products/products.module.js';
 import { QuotesModule } from './quotes/quotes.module.js';
@@ -71,6 +72,7 @@ import { UsersModule } from './users/users.module.js';
     // Fase 3: oportunidades y cotizaciones
     ProductsModule,
     PriceBooksModule,
+    QuoteTemplatesModule,
     OpportunitiesModule,
     QuotesModule,
     // Servicio al cliente

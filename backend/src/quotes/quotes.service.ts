@@ -18,6 +18,7 @@ import { OpportunitiesService } from '../opportunities/opportunities.service.js'
 import { Opportunity } from '../opportunities/opportunity.entity.js';
 import { OrganizationsService } from '../organizations/organizations.service.js';
 import { PriceBooksService } from '../pricebooks/price-books.service.js';
+import { QuoteTemplatesService } from '../quote-templates/quote-templates.service.js';
 import { Product } from '../products/product.entity.js';
 import {
   CreateQuoteDto,
@@ -28,12 +29,7 @@ import {
 import { QuoteItem } from './quote-item.entity.js';
 import { quotePdf } from './quote-pdf.js';
 import { quoteTotals } from './quote-totals.js';
-import {
-  QUOTE_TRANSITIONS,
-  Quote,
-  type QuoteProposal,
-  type QuoteStatus,
-} from './quote.entity.js';
+import { QUOTE_TRANSITIONS, Quote, type QuoteStatus } from './quote.entity.js';
 
 const ENTITY = 'quotes';
 const MAX_TOTAL = 99_999_999_999;
@@ -47,6 +43,7 @@ export class QuotesService {
     private readonly opportunities: OpportunitiesService,
     private readonly organizations: OrganizationsService,
     private readonly priceBooks: PriceBooksService,
+    private readonly templates: QuoteTemplatesService,
   ) {}
 
   async findAll(query: ListQuotesQueryDto): Promise<Paginated<Quote>> {
@@ -165,24 +162,12 @@ export class QuotesService {
     if (status !== 'draft' && !before.items?.length)
       throw new BadRequestException('La cotización no tiene productos');
 
-    // Al salir de borrador se guarda la propuesta; al volver, se descarta.
-    const proposal =
-      status === 'draft'
-        ? null
-        : before.status === 'draft'
-          ? await this.productProposal(before)
-          : undefined;
-
     try {
       await this.repo.manager.transaction(async (manager) => {
         const { affected } = await manager.update(
           Quote,
           { id, organizationId: me.organizationId, status: before.status },
-          {
-            status,
-            updatedById: me.id,
-            ...(proposal !== undefined && { proposal }),
-          },
+          { status, updatedById: me.id },
         );
         if (!affected)
           throw new ConflictException(
@@ -236,46 +221,18 @@ export class QuotesService {
     });
   }
 
-  async pdf(id: string) {
+  /** Con la plantilla elegida o, si no se elige, con la predeterminada. */
+  async pdf(id: string, templateId?: string) {
     const quote = await this.findOne(id);
     const organization = await this.organizations.findCurrentWithLogo();
-    const proposal =
-      quote.status === 'draft'
-        ? await this.productProposal(quote)
-        : // Las que se enviaron sin propuesta usan la actual del producto.
-          ((await this.savedProposal(id)) ??
-          (await this.productProposal(quote)));
+    const design = await this.templates.designFor(templateId);
     return {
       number: quote.number,
-      file: await quotePdf(quote, organization, proposal),
+      file: await quotePdf(quote, organization, design),
     };
   }
 
   // ---------- Internos ----------
-
-  /** Propuesta del primer producto de la cotización que tenga una. */
-  private async productProposal(quote: Quote): Promise<QuoteProposal | null> {
-    const items = quote.items ?? [];
-    const ids = items.flatMap((i) => i.productId ?? []);
-    if (!ids.length) return null;
-    const products = await this.repo.manager.find(Product, {
-      select: { id: true, proposal: true },
-      where: { id: In(ids), organizationId: quote.organizationId },
-    });
-    for (const { productId, position } of items) {
-      const proposal = products.find((p) => p.id === productId)?.proposal;
-      if (proposal) return { ...proposal, position };
-    }
-    return null;
-  }
-
-  private async savedProposal(id: string): Promise<QuoteProposal | null> {
-    const quote = await this.repo.findOneOrFail({
-      select: { id: true, proposal: true },
-      where: { id },
-    });
-    return quote.proposal ?? null;
-  }
 
   /** Lista de precios de la cuenta de la oportunidad, si está activa. */
   private async accountPriceBook(opportunityId: string) {
@@ -369,10 +326,12 @@ export class QuotesService {
       .addSelect([
         'account.id',
         'account.name',
+        'account.taxIdType',
         'account.taxId',
         'account.address',
         'account.city',
         'account.phone',
+        'account.email',
       ])
       .leftJoin('quote.priceBook', 'priceBook')
       .addSelect(['priceBook.id', 'priceBook.name'])

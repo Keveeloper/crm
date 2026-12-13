@@ -22,7 +22,7 @@ export const LEAD_SECTIONS: FieldSection[] = [
     title: 'Empresa',
     fields: [
       { key: 'company', label: 'Empresa' },
-      { key: 'taxId', label: 'NIT' },
+      { key: 'taxId', label: 'NIT o documento' },
       { key: 'city', label: 'Ciudad' },
       { key: 'website', label: 'Sitio web' },
     ],

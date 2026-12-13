@@ -120,12 +120,12 @@ export function AccountPicker({
   const accounts = useAccountOptions(search)
   return (
     <SearchSelect
-      placeholder="Buscar cuenta por nombre o NIT"
+      placeholder="Buscar cuenta por nombre o documento"
       value={value}
       valueLabel={valueLabel}
       search={search}
       onSearch={setSearch}
-      options={accounts.data?.map((a) => ({ id: a.id, name: a.name, hint: a.taxId && `NIT ${a.taxId}` }))}
+      options={accounts.data?.map((a) => ({ id: a.id, name: a.name, hint: a.taxId && `${a.taxIdType} ${a.taxId}` }))}
       onChange={onChange}
     />
   )

@@ -1,12 +1,14 @@
 import {
   IsEmail,
+  IsIn,
   IsOptional,
   IsString,
   Length,
-  Matches,
   MaxLength,
 } from 'class-validator';
+import { IsImageDataUrl } from '../../common/decorators/is-image-data-url.decorator.js';
 import { OptionalNotNull } from '../../common/decorators/optional.decorator.js';
+import { TAX_ID_TYPES, type TaxIdType } from '../../common/tax-id.js';
 
 export class UpdateOrganizationDto {
   @OptionalNotNull()
@@ -14,7 +16,12 @@ export class UpdateOrganizationDto {
   @Length(2, 150)
   name?: string;
 
-  /** NIT u otro identificador tributario. */
+  /** Tipo de documento: se imprime antes del número. */
+  @OptionalNotNull()
+  @IsIn(TAX_ID_TYPES)
+  taxIdType?: TaxIdType;
+
+  /** Número del documento. */
   @IsOptional()
   @IsString()
   @MaxLength(30)
@@ -45,13 +52,8 @@ export class UpdateOrganizationDto {
   @MaxLength(200)
   website?: string | null;
 
-  /** Logo como data URL PNG o JPEG (máx. ~65 KB; el front lo reduce antes de enviarlo). */
   @IsOptional()
-  @IsString()
-  @MaxLength(90_000, { message: 'El logo es muy pesado' })
-  @Matches(/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+=*$/, {
-    message: 'El logo debe ser una imagen PNG o JPEG',
-  })
+  @IsImageDataUrl()
   logo?: string | null;
 
   /** Condiciones que se proponen en cada cotización nueva. */

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft, FileDown, RefreshCw, RefreshCwOff, Trash2 } from 'lucide-react'
+import { ArrowLeft, RefreshCw, RefreshCwOff, Trash2 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
@@ -12,10 +12,11 @@ import { fmtDay } from '@/lib/format'
 import { QUOTE_STATUS_LABELS, statusColor } from '@/lib/labels'
 import { useCan } from '@/stores/auth.store'
 import type { Quote, QuoteStatus } from '@/types/api'
-import { quotesApi, useQuotePdf, useQuoteStatus, useQuoteSync } from './api'
+import { quotesApi, useQuoteStatus, useQuoteSync } from './api'
 import { QUOTE_PATH, isSynced } from './config'
 import { LineItemsTable } from './LineItemsTable'
 import { QuoteEditor } from './QuoteEditor'
+import { QuotePdfButton } from './QuotePdfButton'
 import { SyncedTag } from './SyncedTag'
 import { QuoteTotals } from './QuoteTotals'
 
@@ -25,7 +26,6 @@ export function QuoteDetailPage() {
   const quote = quotesApi.useOne(id)
   const status = useQuoteStatus(id)
   const sync = useQuoteSync()
-  const pdf = useQuotePdf()
   const remove = quotesApi.useRemove()
   const canEdit = useCan('quotes', 'edit')
   const canDelete = useCan('quotes', 'delete')
@@ -76,9 +76,7 @@ export function QuoteDetailPage() {
                 <RefreshCwOff /> Dejar de sincronizar
               </Button>
             )}
-            <Button size="lg" variant="outline" disabled={blocked || pdf.isPending} onClick={() => pdf.mutate(q)}>
-              <FileDown /> {pdf.isPending ? 'Generando…' : 'Descargar PDF'}
-            </Button>
+            <QuotePdfButton quote={q} disabled={blocked} />
             {canDelete && (
               <Button size="lg" variant="ghost" className="text-destructive" onClick={() => setDeleting(true)}>
                 <Trash2 /> Eliminar

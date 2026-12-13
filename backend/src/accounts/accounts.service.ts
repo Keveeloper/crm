@@ -78,7 +78,12 @@ export class AccountsService {
   lookup(search?: string) {
     const qb = this.repo
       .createQueryBuilder('account')
-      .select(['account.id', 'account.name', 'account.taxId'])
+      .select([
+        'account.id',
+        'account.name',
+        'account.taxIdType',
+        'account.taxId',
+      ])
       .where('account.organizationId = :org', {
         org: this.auth.requireUser().organizationId,
       });
