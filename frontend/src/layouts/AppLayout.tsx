@@ -111,7 +111,7 @@ export function AppLayout() {
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem className="gap-2.5 px-4 py-3" onClick={() => navigate('/connections')}>
-                <Sparkles className="size-4" /> Conectar con Claude
+                <Sparkles className="size-4" /> Conectar asistentes de IA
               </DropdownMenuItem>
               <DropdownMenuItem asChild className="gap-2.5 px-4 py-3">
                 <a href={`${API_URL}/api/docs`} target="_blank" rel="noreferrer">

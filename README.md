@@ -56,8 +56,8 @@ src/
   opportunities/  oportunidades: tablero por etapas, tipo Nueva venta / Renovación
   quotes/         cotizaciones: líneas, totales, estados y PDF
   quote-templates/ plantillas del PDF: logo, campos, columnas y firmas
-  oauth/          autorizar aplicaciones externas (Claude)
-  mcp/            herramientas para Claude
+  oauth/          autorizar asistentes de IA (Claude, ChatGPT…)
+  mcp/            herramientas para los asistentes de IA
   cases/          casos de servicio al cliente
   common/         AuditedEntity, permisos, paginación, helpers
   database/       configuración de TypeORM y migraciones
@@ -188,14 +188,16 @@ Content-Type: application/json
 - Quien ve un calendario compartido no ve el registro relacionado si no tiene permiso sobre él.
 - Las API Keys nuevas ya traen el permiso **Calendario**; a las creadas antes hay que dárselo.
 
-### Claude (servidor MCP)
+### Asistentes de IA (servidor MCP)
 
-El backend publica un servidor MCP en `/mcp` para usar el CRM desde Claude. Cada persona elige al conectarlo si solo consulta o también crea y edita; nunca puede eliminar.
+El backend publica un servidor MCP en `/mcp` para usar el CRM desde Claude, ChatGPT u otro asistente compatible. Cubre todos los objetos del CRM. Cada persona elige al conectarlo si solo consulta o también crea y edita; nunca puede eliminar.
 
-- Cada persona lo conecta desde el menú del avatar → **Conectar con Claude**, con su propio usuario: Claude ve lo mismo que ella. En Claude Code: `claude mcp add --transport http crm https://<tu-backend>/mcp` y luego `/mcp`.
-- `src/mcp/` tiene las herramientas. Cada una llama al servicio del módulo y declara su permiso con `@RequirePermission`, igual que los controladores. Las de crear y editar (`write.tools.ts`: tareas, notas, llamadas, reuniones y candidatos) llevan además el permiso `crm:write` y no aparecen si la persona autorizó solo consultar.
-- Lo que Claude cambia queda a nombre de la persona, con la marca "desde Claude" en el historial (`field_history.via`) y en la actividad (`activities.created_via`).
-- `src/oauth/` autoriza las aplicaciones (OAuth 2.1 con PKCE). Solo acepta volver a Claude o al propio computador (`redirect-uri.ts`). Sus tokens solo sirven en `/mcp`, duran una hora y se renuevan solos; sin uso vencen a los 60 días.
+- Cada persona lo conecta desde el menú del avatar → **Conectar asistentes de IA**, con su propio usuario: el asistente ve lo mismo que ella. En Claude Code: `claude mcp add --transport http crm https://<tu-backend>/mcp` y luego `/mcp`.
+- `src/mcp/` tiene las herramientas. Cada una llama al servicio del módulo y declara su permiso con `@RequirePermission`, igual que los controladores.
+- Las de crear y editar (`*-write.tools.ts`) llevan además el permiso `crm:write` y no aparecen si la persona autorizó solo consultar.
+- Agentes y automatizaciones sin pantalla para iniciar sesión: la misma dirección con una API Key (`Authorization: Bearer crm_…`). Tienen los permisos de la llave y lo que hacen queda a nombre de su integración.
+- Lo que cambia un asistente queda a nombre de la persona, con la marca "desde Claude" (el nombre de la aplicación) en el historial (`field_history.via`) y en la actividad (`activities.created_via`).
+- `src/oauth/` autoriza las aplicaciones (OAuth 2.1 con PKCE). Solo acepta volver a Claude, a los conectores de ChatGPT o al propio computador (`redirect-uri.ts`). Sus tokens solo sirven en `/mcp`, duran una hora y se renuevan solos; sin uso vencen a los 60 días.
 - Variables: `PUBLIC_URL` (dirección pública del backend) y `APP_URL` (la del front).
 
 ## Despliegue
@@ -213,4 +215,4 @@ Variable: `VITE_API_URL=https://<tu-backend>.up.railway.app`. El archivo `public
 3. ✅ Productos, oportunidades (kanban, tipo Nueva venta / Renovación), cotizaciones con PDF, listas de precios.
 4. Renovaciones automáticas desde el SaaS, webhooks.
 5. ✅ Casos (servicio al cliente). Pendiente: informes personalizados, dashboards.
-6. ✅ Servidor MCP para Claude: consultar, crear y editar tareas, actividades y candidatos.
+6. ✅ Servidor MCP para asistentes de IA: consultar, crear y editar todos los objetos.

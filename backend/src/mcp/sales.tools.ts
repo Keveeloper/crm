@@ -12,6 +12,7 @@ import {
   OPPORTUNITY_STAGES,
   OPPORTUNITY_TYPES,
 } from '../opportunities/opportunity.entity.js';
+import { PriceBooksService } from '../pricebooks/price-books.service.js';
 import { ProductsService } from '../products/products.service.js';
 import { QUOTE_STATUSES } from '../quotes/quote.entity.js';
 import { QuotesService } from '../quotes/quotes.service.js';
@@ -76,7 +77,15 @@ const listQuotes = z.object({
   opportunityId: z.uuid().optional(),
   page,
 });
-const listProducts = z.object({ search: search('nombre o código'), page });
+const listProducts = z.object({
+  search: search('nombre o código'),
+  activeOnly: z
+    .boolean()
+    .default(true)
+    .describe('false: también los inactivos'),
+  page,
+});
+const listPriceBooks = z.object({ search: search('nombre'), page });
 
 /** Consultas de ventas. Usan los mismos servicios y permisos que la API. */
 @Injectable()
@@ -88,6 +97,7 @@ export class SalesTools {
     private readonly opportunities: OpportunitiesService,
     private readonly quotes: QuotesService,
     private readonly products: ProductsService,
+    private readonly priceBooks: PriceBooksService,
   ) {}
 
   @Tool({
@@ -252,14 +262,37 @@ export class SalesTools {
     name: 'buscar_productos',
     title: 'Buscar productos',
     description:
-      'Productos y servicios activos del catálogo, con su precio base.',
+      'Productos y servicios del catálogo, con su precio base sin IVA.',
     inputSchema: listProducts,
     annotations: READ_ONLY,
   })
   @RequirePermission('products', 'view')
   async findProducts(query: z.infer<typeof listProducts>) {
-    return toText(
-      await this.products.findAll({ ...query, activeOnly: true, limit: LIMIT }),
-    );
+    return toText(await this.products.findAll({ ...query, limit: LIMIT }));
+  }
+
+  @Tool({
+    name: 'buscar_listas_precios',
+    title: 'Buscar listas de precios',
+    description: 'Listas con precios especiales para algunas cuentas.',
+    inputSchema: listPriceBooks,
+    annotations: READ_ONLY,
+  })
+  @RequirePermission('pricebooks', 'view')
+  async findPriceBooks(query: z.infer<typeof listPriceBooks>) {
+    return toText(await this.priceBooks.findAll({ ...query, limit: LIMIT }));
+  }
+
+  @Tool({
+    name: 'ver_lista_precios',
+    title: 'Ver una lista de precios',
+    description:
+      'Una lista con el precio de cada producto. Los que no aparecen usan su precio base.',
+    inputSchema: byId,
+    annotations: READ_ONLY,
+  })
+  @RequirePermission('pricebooks', 'view')
+  async findPriceBook({ id }: z.infer<typeof byId>) {
+    return toText(await this.priceBooks.findOne(id));
   }
 }

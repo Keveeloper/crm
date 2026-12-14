@@ -8,8 +8,15 @@ import { TASK_PRIORITIES } from '../activities/activity.entity.js';
 import { CalendarService } from '../calendar/calendar.service.js';
 import { CASE_PRIORITIES, CASE_STATUSES } from '../cases/case.entity.js';
 import { CasesService } from '../cases/cases.service.js';
+import { CallsService } from '../calls/calls.service.js';
 import { RELATED_TYPES } from '../common/database/related-record.js';
+import { assertPermission } from '../common/permissions/assert-permission.js';
+import { APP_MODULES } from '../common/permissions/permissions.js';
 import { RequirePermission } from '../common/permissions/require-permission.decorator.js';
+import { DocumentsService } from '../documents/documents.service.js';
+import { DOCUMENT_PARENT_TYPES } from '../documents/dto/document.dto.js';
+import { HistoryService } from '../history/history.service.js';
+import { NotesService } from '../notes/notes.service.js';
 import { OrganizationsService } from '../organizations/organizations.service.js';
 import { TasksService } from '../tasks/tasks.service.js';
 import { UsersService } from '../users/users.service.js';
@@ -59,6 +66,30 @@ const activityOf = z.object({
   relatedId: z.uuid().describe('Id del registro'),
 });
 
+const listLogs = z.object({
+  search: search('asunto, texto o nombre del registro relacionado'),
+  relatedType: z
+    .enum(RELATED_TYPES)
+    .optional()
+    .describe('Solo las ligadas a este tipo de registro'),
+  mine,
+  page,
+});
+const documentsOf = z.object({
+  parentType: z
+    .enum(DOCUMENT_PARENT_TYPES)
+    .describe('leads: candidato, accounts: cuenta'),
+  parentId: z.uuid().describe('Id del candidato o la cuenta'),
+});
+const historyOf = z.object({
+  module: z
+    .enum(APP_MODULES)
+    .exclude(['dashboard'])
+    .describe('Tipo de registro; calendar: reuniones'),
+  id: z.uuid().describe('Id del registro'),
+  page,
+});
+
 const DAY = 86_400_000;
 /** Medianoche en Colombia. */
 const startOf = (day: string) => new Date(`${day}T00:00:00-05:00`);
@@ -74,6 +105,10 @@ export class WorkTools {
     private readonly calendar: CalendarService,
     private readonly cases: CasesService,
     private readonly activities: ActivitiesService,
+    private readonly calls: CallsService,
+    private readonly notes: NotesService,
+    private readonly documents: DocumentsService,
+    private readonly history: HistoryService,
   ) {}
 
   @Tool({
@@ -192,5 +227,57 @@ export class WorkTools {
   @Can.Anyone()
   async findActivity({ relatedType, relatedId }: z.infer<typeof activityOf>) {
     return toText(await this.activities.findFor(relatedType, relatedId));
+  }
+
+  @Tool({
+    name: 'buscar_llamadas',
+    title: 'Buscar llamadas',
+    description: 'Llamadas registradas, de la más reciente a la más antigua.',
+    inputSchema: listLogs,
+    annotations: READ_ONLY,
+  })
+  @RequirePermission('calls', 'view')
+  async findCalls(query: z.infer<typeof listLogs>) {
+    return toText(await this.calls.findAll({ ...query, limit: LIMIT }));
+  }
+
+  @Tool({
+    name: 'buscar_notas',
+    title: 'Buscar notas',
+    description: 'Notas escritas, de la más reciente a la más antigua.',
+    inputSchema: listLogs,
+    annotations: READ_ONLY,
+  })
+  @RequirePermission('notes', 'view')
+  async findNotes(query: z.infer<typeof listLogs>) {
+    return toText(await this.notes.findAll({ ...query, limit: LIMIT }));
+  }
+
+  /** El permiso depende del registro: lo revisa DocumentsService. */
+  @Tool({
+    name: 'ver_documentos',
+    title: 'Ver los documentos',
+    description:
+      'Documentos (enlaces de Google Drive) de un candidato o cuenta, y el estado de los obligatorios.',
+    inputSchema: documentsOf,
+    annotations: READ_ONLY,
+  })
+  @Can.Anyone()
+  async findDocuments({ parentType, parentId }: z.infer<typeof documentsOf>) {
+    return toText(await this.documents.findFor(parentType, parentId));
+  }
+
+  @Tool({
+    name: 'ver_historial',
+    title: 'Ver el historial de un registro',
+    description:
+      'Qué campos cambiaron en un registro, quién los cambió y cuándo.',
+    inputSchema: historyOf,
+    annotations: READ_ONLY,
+  })
+  @Can.Anyone()
+  async findHistory({ module, id, page }: z.infer<typeof historyOf>) {
+    assertPermission(this.auth.requireUser(), module, 'view');
+    return toText(await this.history.list(module, id, { page, limit: LIMIT }));
   }
 }

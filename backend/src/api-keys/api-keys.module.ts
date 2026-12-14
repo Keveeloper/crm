@@ -10,5 +10,6 @@ import { ApiKeysService } from './api-keys.service.js';
   imports: [TypeOrmModule.forFeature([ApiKey]), UsersModule],
   controllers: [ApiKeysController],
   providers: [ApiKeysService, ApiKeyAuth],
+  exports: [ApiKeyAuth],
 })
 export class ApiKeysModule {}

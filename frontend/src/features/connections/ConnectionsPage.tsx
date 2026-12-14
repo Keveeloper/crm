@@ -8,7 +8,7 @@ import { errorMessage } from '@/lib/api'
 import { fmtDateTime } from '@/lib/format'
 import { useConnections, useDisconnect } from './api'
 
-/** Conectar Claude al CRM y ver o quitar las conexiones propias. */
+/** Conectar asistentes de IA al CRM y ver o quitar las conexiones propias. */
 export function ConnectionsPage() {
   const query = useConnections()
   const disconnect = useDisconnect()
@@ -22,9 +22,9 @@ export function ConnectionsPage() {
 
   return (
     <>
-      <PageHeader kicker="Mi cuenta" title="Conectar con Claude" />
+      <PageHeader kicker="Mi cuenta" title="Conectar asistentes de IA" />
       <p className="max-w-3xl text-muted-foreground">
-        Pregúntale a Claude por tus cuentas, oportunidades o tareas. Verá solo lo que tu usuario puede ver. Tú eliges si también puede crear y editar; nunca puede eliminar.
+        Usa el CRM desde Claude, ChatGPT u otro asistente: pídele que busque, cree o actualice registros. Verá solo lo que tu usuario puede ver. Tú eliges si también puede crear y editar; nunca puede eliminar.
       </p>
       {query.isError && <p className="text-destructive">{errorMessage(query.error)}</p>}
       {query.data && (
@@ -32,10 +32,14 @@ export function ConnectionsPage() {
           <Section title="Cómo conectarlo" className="max-w-4xl">
             <div className="flex flex-col gap-3 px-5 pb-5 text-sm">
               <ol className="list-decimal space-y-1.5 pl-5">
-                <li>En Claude, abre la configuración de conectores y agrega un conector personalizado.</li>
+                <li>En la configuración de tu asistente, agrega un conector o servidor MCP.</li>
                 <li>Pega esta dirección y continúa.</li>
                 <li>Inicia sesión aquí, elige qué puede hacer y pulsa Autorizar. Para cambiarlo después, desconecta y vuelve a conectar.</li>
               </ol>
+              <p className="text-muted-foreground">
+                ¿Es una automatización sin pantalla para iniciar sesión? Usa la misma dirección con una API Key en el encabezado{' '}
+                <code className="text-[13px] break-all">Authorization: Bearer crm_…</code>. Un administrador la crea en API Keys y define sus permisos.
+              </p>
               <div className="flex items-center gap-2 rounded-[10px] border border-input bg-[#FAFBFC] p-3">
                 <code className="min-w-0 flex-1 text-[13px] break-all select-all">{query.data.url}</code>
                 <Button variant="outline" size="sm" onClick={() => copy(query.data.url)}>
