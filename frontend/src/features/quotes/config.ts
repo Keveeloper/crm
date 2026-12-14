@@ -5,6 +5,9 @@ import type { Quote, QuoteStatus } from '@/types/api'
 /** ¿Es la que define los productos y el valor de su oportunidad? */
 export const isSynced = (quote: Quote) => quote.opportunity?.syncedQuoteId === quote.id
 
+/** Con ella se ganó la oportunidad: cambiarla descuadraría los informes (el backend también lo impide). */
+export const isLocked = (quote: Quote) => quote.opportunity?.stage === 'won' && isSynced(quote)
+
 /** Pasos de la barra de estado; "Rechazada" va aparte, como en oportunidades. */
 export const QUOTE_PATH: readonly QuoteStatus[] = ['draft', 'sent', 'accepted']
 

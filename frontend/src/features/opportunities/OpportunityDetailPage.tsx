@@ -244,7 +244,7 @@ function OpportunityQuotes({ opportunityId }: { opportunityId: string }) {
             {q.validUntil && <span className="text-[13px] text-muted-foreground">Válida hasta {fmtDay(q.validUntil)}</span>}
             <span className="ml-auto font-semibold">{fmtMoney(q.total)}</span>
             {/* Con una aceptada ya se sabe qué se vende. Sin subtotal, no tiene productos. */}
-            {canEdit && !isSynced(q) && !hasAccepted && q.subtotal > 0 && (
+            {canEdit && !isSynced(q) && !hasAccepted && q.opportunity?.stage !== 'won' && q.subtotal > 0 && (
               <Button size="sm" variant="outline" disabled={sync.isPending} onClick={() => sync.mutate({ quote: q, on: true })}>
                 <RefreshCw /> Sincronizar
               </Button>

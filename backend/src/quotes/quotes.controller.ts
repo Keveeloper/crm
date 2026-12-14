@@ -69,7 +69,7 @@ export class QuotesController {
     return this.quotes.update(id, dto);
   }
 
-  /** Enviar, aceptar, rechazar o volver a borrador. Al aceptarla, queda sincronizada con la oportunidad. */
+  /** Enviar, aceptar, rechazar o volver a borrador. Al aceptarla, queda sincronizada con la oportunidad. Si la oportunidad ya está ganada, la aceptada no cambia (409). */
   @Patch(':id/status')
   @RequirePermission('quotes', 'edit')
   updateStatus(

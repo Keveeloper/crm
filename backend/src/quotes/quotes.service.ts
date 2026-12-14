@@ -173,6 +173,8 @@ export class QuotesService {
           throw new ConflictException(
             'Alguien más cambió la cotización: recárgala e inténtalo de nuevo',
           );
+        if (before.status === 'accepted')
+          await this.opportunities.assertQuoteCanChange(manager, before);
         await this.history.recordChanges(ENTITY, before, { status }, manager);
         if (status === 'accepted')
           await this.opportunities.syncQuote(manager, before);
@@ -320,6 +322,7 @@ export class QuotesService {
       .addSelect([
         'opportunity.id',
         'opportunity.name',
+        'opportunity.stage',
         'opportunity.syncedQuoteId',
       ])
       .leftJoin('opportunity.account', 'account')

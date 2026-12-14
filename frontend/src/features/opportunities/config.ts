@@ -7,7 +7,7 @@ import { fmtDateTime, fmtDay, fmtMoney } from '@/lib/format'
 import { OPPORTUNITY_TYPE_LABELS, STAGE_LABELS, optionsOf } from '@/lib/labels'
 import type { Opportunity, OpportunityStage } from '@/types/api'
 
-export const opportunitiesApi = createCrudHooks<Opportunity, Record<string, unknown>>('opportunities')
+export const opportunitiesApi = createCrudHooks<Opportunity, Record<string, unknown>>('opportunities', ['quotes'])
 
 /** Alerta cuando la API no deja cambiar la etapa (409: falta la cotización aceptada para ganarla). */
 export function toastStageError(error: unknown, stage: OpportunityStage) {

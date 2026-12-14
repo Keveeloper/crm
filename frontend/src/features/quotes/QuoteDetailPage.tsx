@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft, RefreshCw, RefreshCwOff, Trash2 } from 'lucide-react'
+import { ArrowLeft, Lock, RefreshCw, RefreshCwOff, Trash2 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
@@ -14,7 +14,7 @@ import { QUOTE_STATUS_LABELS, statusColor } from '@/lib/labels'
 import { useCan } from '@/stores/auth.store'
 import type { Quote, QuoteStatus } from '@/types/api'
 import { quotesApi, useQuoteStatus, useQuoteSync } from './api'
-import { QUOTE_PATH, isSynced } from './config'
+import { QUOTE_PATH, isLocked, isSynced } from './config'
 import { LineItemsTable } from './LineItemsTable'
 import { QuoteEditor } from './QuoteEditor'
 import { QuotePdfButton } from './QuotePdfButton'
@@ -37,7 +37,9 @@ export function QuoteDetailPage() {
   if (quote.isError) return <p className="text-destructive">{errorMessage(quote.error)}</p>
   const q = quote.data
   const synced = isSynced(q)
-  const editable = canEdit && q.status === 'draft'
+  const locked = isLocked(q)
+  const won = q.opportunity?.stage === 'won'
+  const editable = canEdit && q.status === 'draft' && !locked
   // Enviar, aceptar o descargar usa lo guardado: primero hay que guardar.
   const blocked = dirty || !q.items?.length
   const setStatus = (next: QuoteStatus) => {
@@ -66,19 +68,19 @@ export function QuoteDetailPage() {
         title={q.number}
         actions={
           <>
-            {canEdit && !synced && (
+            {canEdit && !synced && !won && (
               <Button size="lg" variant="outline" disabled={blocked || sync.isPending} onClick={() => sync.mutate({ quote: q, on: true })}>
                 <RefreshCw /> Sincronizar
               </Button>
             )}
             {/* La aceptada es la que se vende: no se puede soltar. */}
-            {canEdit && synced && q.status !== 'accepted' && (
+            {canEdit && synced && !won && q.status !== 'accepted' && (
               <Button size="lg" variant="outline" disabled={sync.isPending} onClick={() => sync.mutate({ quote: q, on: false })}>
                 <RefreshCwOff /> Dejar de sincronizar
               </Button>
             )}
             <QuotePdfButton quote={q} disabled={blocked} />
-            {canDelete && (
+            {canDelete && !locked && (
               <Button size="lg" variant="ghost" className="text-destructive" onClick={() => setDeleting(true)}>
                 <Trash2 /> Eliminar
               </Button>
@@ -111,7 +113,7 @@ export function QuoteDetailPage() {
           current={q.status}
           labels={QUOTE_STATUS_LABELS}
           onSelect={setStatus}
-          disabled={!canEdit || status.isPending}
+          disabled={!canEdit || status.isPending || (locked && q.status === 'accepted')}
           action={
             canEdit &&
             q.status === 'sent' && (
@@ -121,6 +123,19 @@ export function QuoteDetailPage() {
             )
           }
         />
+      )}
+
+      {locked && (
+        <p className="flex items-start gap-2.5 rounded-2xl border border-border bg-card px-5 py-3 text-[13px] text-muted-foreground">
+          <Lock className="mt-0.5 size-4 flex-none" />
+          <span>
+            Con esta cotización se ganó la oportunidad, por eso está bloqueada. Para corregirla, primero regresa{' '}
+            <Link to={`/opportunities/${q.opportunityId}`} className="font-semibold text-brand hover:underline">
+              la oportunidad
+            </Link>{' '}
+            a una etapa abierta.
+          </span>
+        </p>
       )}
 
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">

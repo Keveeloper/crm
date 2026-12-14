@@ -309,7 +309,7 @@ export interface LineItem {
 export interface Quote extends Audited {
   number: string
   opportunityId: string
-  opportunity?: UserRef & { account?: UserRef; contact?: UserRef | null; syncedQuoteId: string | null }
+  opportunity?: UserRef & { account?: UserRef; contact?: UserRef | null; stage: OpportunityStage; syncedQuoteId: string | null }
   status: QuoteStatus
   priceBookId: string | null
   priceBook?: UserRef | null

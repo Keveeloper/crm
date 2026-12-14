@@ -249,7 +249,7 @@ export class SalesWriteTools {
     name: 'cambiar_estado_cotizacion',
     title: 'Cambiar el estado de una cotización',
     description:
-      'Marca una cotización como enviada, aceptada o rechazada, o la vuelve a borrador. No le envía nada al cliente. Al aceptarla se sincroniza con su oportunidad.',
+      'Marca una cotización como enviada, aceptada o rechazada, o la vuelve a borrador. No le envía nada al cliente. Al aceptarla se sincroniza con su oportunidad. Si la oportunidad ya está ganada, la aceptada no se puede cambiar: no la reabras para lograrlo sin que el usuario lo pida.',
     inputSchema: setQuoteStatus,
     ...EDIT,
   })

@@ -92,6 +92,7 @@ export function OpportunityBoard({ params, canEdit }: { params: ListParams; canE
     },
     onSettled: (_data, _error, { card }) => {
       queryClient.invalidateQueries({ queryKey: ['opportunities'] })
+      queryClient.invalidateQueries({ queryKey: ['quotes'] })
       queryClient.invalidateQueries({ queryKey: ['history', 'opportunities', card.id] })
     },
   })
