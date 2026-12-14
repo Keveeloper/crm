@@ -8,6 +8,7 @@ import { RecordDetails } from '@/components/records/RecordDetails'
 import { formValuesOf } from '@/components/records/fields'
 import { RecordFormDialog } from '@/components/records/RecordFormDialog'
 import { Button } from '@/components/ui/button'
+import { DetailSkeleton } from '@/components/skeletons'
 import { ActivitiesPanel } from '@/features/activities/ActivitiesPanel'
 import { RelatedCases } from '@/features/cases/RelatedCases'
 import { AuditInfo, RecordHistory } from '@/features/history/RecordHistory'
@@ -26,7 +27,7 @@ export function ContactDetailPage() {
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
-  if (contact.isPending) return <p className="text-muted-foreground">Cargando…</p>
+  if (contact.isPending) return <DetailSkeleton />
   if (contact.isError) return <p className="text-destructive">{errorMessage(contact.error)}</p>
   const c = contact.data
 

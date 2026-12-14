@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { Section } from '@/components/PageHeader'
+import { ListSkeleton } from '@/components/skeletons'
 import { api } from '@/lib/api'
 import { fmtDateTime } from '@/lib/format'
 import type { AppModuleKey, HistoryEntry, Paginated } from '@/types/api'
@@ -24,12 +25,14 @@ export function RecordHistory({ entityType, recordId }: { entityType: AppModuleK
     <Section
       title="Historial"
       aside={
-        <span className="text-[13px] text-muted-foreground">
-          {total} {total === 1 ? 'cambio' : 'cambios'}
-        </span>
+        history.data && (
+          <span className="text-[13px] text-muted-foreground">
+            {total} {total === 1 ? 'cambio' : 'cambios'}
+          </span>
+        )
       }
     >
-      {history.isPending && <p className="px-5 pb-5 text-muted-foreground">Cargando…</p>}
+      {history.isPending && <ListSkeleton />}
       {history.data?.data.length === 0 && <p className="px-5 pb-5 text-muted-foreground">Sin cambios registrados.</p>}
       <HistoryRows entityType={entityType} entries={history.data?.data ?? []} />
       {total > LATEST && (

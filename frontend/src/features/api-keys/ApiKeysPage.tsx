@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { TableSkeleton } from '@/components/skeletons'
 import { api, errorMessage } from '@/lib/api'
 import { fmtDate, fmtDateTime } from '@/lib/format'
 import type { ApiKey } from '@/types/api'
@@ -62,6 +63,7 @@ export function ApiKeysPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
+            {keys.isPending && <TableSkeleton columns={Array<undefined>(6).fill(undefined)} rows={3} />}
             {keys.data?.map((k) => (
               <TableRow key={k.id}>
                 <TableCell className="px-5 py-3 font-semibold">

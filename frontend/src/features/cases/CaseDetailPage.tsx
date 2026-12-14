@@ -11,6 +11,7 @@ import { RecordFormDialog } from '@/components/records/RecordFormDialog'
 import { StatusPath } from '@/components/records/StatusPath'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DetailSkeleton } from '@/components/skeletons'
 import { ActivitiesPanel } from '@/features/activities/ActivitiesPanel'
 import { AuditInfo, RecordHistory } from '@/features/history/RecordHistory'
 import { errorMessage } from '@/lib/api'
@@ -32,7 +33,7 @@ export function CaseDetailPage() {
   const [deleting, setDeleting] = useState(false)
   const [closing, setClosing] = useState(false)
 
-  if (supportCase.isPending) return <p className="text-muted-foreground">Cargando…</p>
+  if (supportCase.isPending) return <DetailSkeleton />
   if (supportCase.isError) return <p className="text-destructive">{errorMessage(supportCase.error)}</p>
   const c = supportCase.data
 

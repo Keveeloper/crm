@@ -8,6 +8,7 @@ import { RecordDetails } from '@/components/records/RecordDetails'
 import { formValuesOf } from '@/components/records/fields'
 import { RecordFormDialog } from '@/components/records/RecordFormDialog'
 import { Button } from '@/components/ui/button'
+import { DetailSkeleton } from '@/components/skeletons'
 import { AuditInfo, RecordHistory } from '@/features/history/RecordHistory'
 import { toTaskInput } from '@/features/tasks/config'
 import { errorMessage } from '@/lib/api'
@@ -30,7 +31,7 @@ export function LogDetailPage({ config }: { config: typeof CALLS }) {
   const [deleting, setDeleting] = useState(false)
   const name = config.singular.toLowerCase()
 
-  if (log.isPending) return <p className="text-muted-foreground">Cargando…</p>
+  if (log.isPending) return <DetailSkeleton />
   if (log.isError) return <p className="text-destructive">{errorMessage(log.error)}</p>
   const a = log.data
   const record = { ...a, owner: a.assignedTo } as unknown as Record<string, unknown>

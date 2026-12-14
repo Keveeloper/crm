@@ -4,6 +4,7 @@ import { ArrowLeft, Search } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { PageHeader } from '@/components/PageHeader'
 import { Input } from '@/components/ui/input'
+import { ListSkeleton } from '@/components/skeletons'
 import { api, errorMessage } from '@/lib/api'
 import { useUserOptions } from '@/lib/crud'
 import type { AppModuleKey, HistoryEntry, Paginated } from '@/types/api'
@@ -83,10 +84,10 @@ export function HistoryPage({ entityType }: { entityType: AppModuleKey }) {
             />
           </div>
           <span className="ml-auto text-[13px] text-muted-foreground">
-            {total} {total === 1 ? 'cambio' : 'cambios'}
+            {history.data && `${total} ${total === 1 ? 'cambio' : 'cambios'}`}
           </span>
         </div>
-        {history.isPending && <p className="px-5 pb-5 text-muted-foreground">Cargando…</p>}
+        {history.isPending && <ListSkeleton rows={8} />}
         {history.isError && entries.length === 0 && <p className="px-5 pb-5 text-destructive">{errorMessage(history.error)}</p>}
         {history.isSuccess && entries.length === 0 && (
           <p className="px-5 py-8 text-center text-muted-foreground">
@@ -95,7 +96,7 @@ export function HistoryPage({ entityType }: { entityType: AppModuleKey }) {
         )}
         <HistoryRows entityType={entityType} entries={entries} />
         <div ref={sentinel} />
-        {isFetchingNextPage && <p className="border-t border-[#F0F1F4] px-5 py-4 text-center text-muted-foreground">Cargando más…</p>}
+        {isFetchingNextPage && <ListSkeleton />}
         {isFetchNextPageError && (
           <p className="border-t border-[#F0F1F4] px-5 py-4 text-center">
             No se pudieron cargar más cambios.{' '}

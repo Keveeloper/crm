@@ -5,6 +5,7 @@ import { Section } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { TableSkeleton } from '@/components/skeletons'
 import { productsApi } from '@/features/products/config'
 import { errorMessage } from '@/lib/api'
 import { fmtMoney, fmtPercent } from '@/lib/format'
@@ -82,6 +83,7 @@ export function PricesSection({ priceBook, canEdit }: { priceBook: PriceBook; ca
           </TableRow>
         </TableHeader>
         <TableBody>
+          {products.isPending && <TableSkeleton columns={[undefined, 'text-right', undefined, 'px-5 text-right']} rows={4} />}
           {rows.map((p) => {
             const price = prices[p.id] ?? ''
             const change = price !== '' && p.price > 0 ? Math.round((Number(price) / p.price - 1) * 1000) / 10 : null

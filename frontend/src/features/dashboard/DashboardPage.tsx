@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 import { Users } from 'lucide-react'
 import { Link } from 'react-router'
 import { PageHeader, Section } from '@/components/PageHeader'
+import { Skeleton } from '@/components/ui/skeleton'
+import { ListSkeleton } from '@/components/skeletons'
 import { useMyActivities } from '@/features/activities/api'
 import { TaskCheck } from '@/features/tasks/TaskCheck'
 import { isOverdue } from '@/features/tasks/config'
@@ -51,12 +53,12 @@ export function DashboardPage() {
   const max = Math.max(1, ...Object.values(s).map(Number))
 
   const kpis = [
-    { label: 'Candidatos activos', value: canLeads ? String(open) : '—', sub: `${s.new ?? 0} nuevos sin contactar` },
-    { label: 'Candidatos convertidos', value: canLeads ? String(s.converted ?? 0) : '—', sub: 'Pasaron a cuenta' },
-    { label: 'Oportunidades abiertas', value: o ? String(o.openCount) : '—', sub: o ? `${fmtMoney(o.openAmount)} en juego` : '' },
-    { label: 'Ganado este mes', value: o ? fmtMoney(o.wonAmount) : '—', sub: o ? `${o.wonCount} ventas · ${fmtMoney(o.wonRenewalAmount)} en renovaciones` : '' },
+    { label: 'Candidatos activos', value: canLeads ? String(open) : '—', sub: `${s.new ?? 0} nuevos sin contactar`, loading: stats.isLoading },
+    { label: 'Candidatos convertidos', value: canLeads ? String(s.converted ?? 0) : '—', sub: 'Pasaron a cuenta', loading: stats.isLoading },
+    { label: 'Oportunidades abiertas', value: o ? String(o.openCount) : '—', sub: o ? `${fmtMoney(o.openAmount)} en juego` : '', loading: opportunities.isLoading },
+    { label: 'Ganado este mes', value: o ? fmtMoney(o.wonAmount) : '—', sub: o ? `${o.wonCount} ventas · ${fmtMoney(o.wonRenewalAmount)} en renovaciones` : '', loading: opportunities.isLoading },
     ...(canCases
-      ? [{ label: 'Casos abiertos', value: c ? String(c.open) : '—', sub: c ? `${c.urgent} urgentes · ${c.unassigned} sin asignar` : '' }]
+      ? [{ label: 'Casos abiertos', value: c ? String(c.open) : '—', sub: c ? `${c.urgent} urgentes · ${c.unassigned} sin asignar` : '', loading: cases.isLoading }]
       : []),
   ]
 
@@ -74,8 +76,17 @@ export function DashboardPage() {
             className="flex flex-col gap-2 rounded-2xl border border-border bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,.04)]"
           >
             <span className="text-[13px] font-medium text-muted-foreground">{k.label}</span>
-            <span className="text-[clamp(22px,2.4vw,28px)] leading-tight font-bold tracking-[-0.02em]">{k.value}</span>
-            <span className="text-xs text-muted-foreground">{k.sub}</span>
+            {k.loading ? (
+              <>
+                <Skeleton className="my-0.5 h-7 w-24" />
+                <Skeleton className="h-3.5 w-36" />
+              </>
+            ) : (
+              <>
+                <span className="text-[clamp(22px,2.4vw,28px)] leading-tight font-bold tracking-[-0.02em]">{k.value}</span>
+                <span className="text-xs text-muted-foreground">{k.sub}</span>
+              </>
+            )}
           </div>
         ))}
       </div>
@@ -89,7 +100,7 @@ export function DashboardPage() {
                   <Link to="/leads" className="block">
                     <div className="mb-1 flex justify-between text-[13px]">
                       <span className="font-medium">{LEAD_STATUS_LABELS[k]}</span>
-                      <span className="text-muted-foreground">{s[k] ?? 0}</span>
+                      {stats.isLoading ? <Skeleton className="h-4 w-6" /> : <span className="text-muted-foreground">{s[k] ?? 0}</span>}
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-[#F2F4F7]">
                       <div className={cn('h-full rounded-full', BAR_COLORS[k])} style={{ width: `${((s[k] ?? 0) / max) * 100}%` }} />
@@ -120,10 +131,11 @@ function MyTasks() {
             Ver todas las tareas
           </Link>
         ) : (
-          <span className="text-[13px] text-muted-foreground">{activities.data?.length ?? 0}</span>
+          <span className="text-[13px] text-muted-foreground">{activities.data?.length}</span>
         )
       }
     >
+      {activities.isLoading && <ListSkeleton rows={4} />}
       {activities.data?.length === 0 && <p className="px-5 pb-5 text-muted-foreground">No tienes pendientes. 🎉</p>}
       <ul>
         {activities.data?.map((a) => {

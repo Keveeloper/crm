@@ -8,6 +8,7 @@ import { RecordDetails } from '@/components/records/RecordDetails'
 import { formValuesOf } from '@/components/records/fields'
 import { RecordFormDialog } from '@/components/records/RecordFormDialog'
 import { Button } from '@/components/ui/button'
+import { DetailSkeleton } from '@/components/skeletons'
 import { AuditInfo, RecordHistory } from '@/features/history/RecordHistory'
 import { errorMessage } from '@/lib/api'
 import { useCan } from '@/stores/auth.store'
@@ -24,7 +25,7 @@ export function ProductDetailPage() {
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
-  if (product.isPending) return <p className="text-muted-foreground">Cargando…</p>
+  if (product.isPending) return <DetailSkeleton />
   if (product.isError) return <p className="text-destructive">{errorMessage(product.error)}</p>
   const p = product.data
 

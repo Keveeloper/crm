@@ -9,6 +9,7 @@ import { PageHeader, Section, Tag } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { DetailSkeleton } from '@/components/skeletons'
 import { AuditInfo, RecordHistory } from '@/features/history/RecordHistory'
 import { errorMessage } from '@/lib/api'
 import { MODULE_LABELS, ROLE_DESCRIPTIONS, ROLE_LABELS } from '@/lib/format'
@@ -23,7 +24,7 @@ export function UserDetailPage() {
   const { id } = useParams<{ id: string }>()
   const user = useUser(id!)
 
-  if (user.isPending) return <p className="text-muted-foreground">Cargando…</p>
+  if (user.isPending) return <DetailSkeleton />
   if (user.isError) return <p className="text-destructive">{errorMessage(user.error, 'No se encontró el usuario')}</p>
   return <UserDetail key={user.data.updatedAt} user={user.data} />
 }

@@ -9,6 +9,7 @@ import { formValuesOf } from '@/components/records/fields'
 import { RecordFormDialog } from '@/components/records/RecordFormDialog'
 import { StatusPath } from '@/components/records/StatusPath'
 import { Button } from '@/components/ui/button'
+import { DetailSkeleton } from '@/components/skeletons'
 import { AuditInfo, RecordHistory } from '@/features/history/RecordHistory'
 import { errorMessage } from '@/lib/api'
 import { fmtDateTime } from '@/lib/format'
@@ -30,7 +31,7 @@ export function TaskDetailPage() {
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
-  if (task.isPending) return <p className="text-muted-foreground">Cargando…</p>
+  if (task.isPending) return <DetailSkeleton />
   if (task.isError) return <p className="text-destructive">{errorMessage(task.error)}</p>
   const t = task.data
   const record = { ...t, owner: t.assignedTo } as unknown as Record<string, unknown>

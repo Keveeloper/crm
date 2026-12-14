@@ -4,6 +4,7 @@ import { CalendarClock } from 'lucide-react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { Tag } from '@/components/PageHeader'
+import { Skeleton } from '@/components/ui/skeleton'
 import { api, errorMessage } from '@/lib/api'
 import type { ListParams } from '@/lib/crud'
 import { fmtDay, fmtMoney } from '@/lib/format'
@@ -31,6 +32,32 @@ function moveCard(columns: BoardColumn[], card: Opportunity, stage: OpportunityS
       return { ...c, count: c.count + 1, amount: c.amount + card.amount, items: [{ ...card, stage }, ...c.items] }
     return c
   })
+}
+
+/** Las columnas con su nombre y tarjetas vacías. */
+function BoardSkeleton() {
+  return (
+    <div role="status" aria-label="Cargando" className="grid auto-cols-[minmax(250px,1fr)] grid-flow-col gap-3 overflow-x-auto pb-2">
+      {(Object.keys(STAGE_LABELS) as OpportunityStage[]).map((stage, i) => (
+        <div key={stage} className="flex min-h-[320px] flex-col gap-2.5 rounded-2xl border border-border bg-[#E9EEF4] p-2.5">
+          <div className="flex flex-col gap-1.5 px-1.5 pt-1">
+            <div className="flex items-center gap-2">
+              <span className={cn('size-2.5 rounded-full', COLUMN_COLORS[stage])} />
+              <h2 className="font-bold">{STAGE_LABELS[stage]}</h2>
+            </div>
+            <Skeleton className="h-4 w-24 bg-[#D0D5DD]" />
+          </div>
+          {Array.from({ length: 3 - (i % 3) }, (_, card) => (
+            <div key={card} className="flex flex-col gap-2.5 rounded-xl border border-border bg-white p-3">
+              <Skeleton className="h-4 w-4/5" />
+              <Skeleton className="h-3.5 w-1/2" />
+              <Skeleton className="h-4 w-1/3" />
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  )
 }
 
 /** Tablero kanban: arrastra una tarjeta a otra columna para cambiar su etapa. */
@@ -79,6 +106,7 @@ export function OpportunityBoard({ params, canEdit }: { params: ListParams; canE
   }
 
   if (board.isError) return <p className="text-destructive">{errorMessage(board.error)}</p>
+  if (board.isPending) return <BoardSkeleton />
 
   return (
     <>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Section } from '@/components/PageHeader'
+import { Skeleton } from '@/components/ui/skeleton'
 import { errorMessage } from '@/lib/api'
 import type { QuoteDesign } from '@/types/api'
 import { useTemplatePreview } from './api'
@@ -26,6 +27,7 @@ export function TemplatePreview({ design }: { design: QuoteDesign }) {
       aside={<span className="text-[13px] text-muted-foreground">{preview.isFetching ? 'Actualizando…' : 'Con datos de ejemplo'}</span>}
     >
       {preview.isError && <p className="px-5 pb-5 text-destructive">{errorMessage(preview.error)}</p>}
+      {preview.isLoading && <Skeleton className="mx-5 mb-5 h-[calc(100vh-190px)] min-h-[460px]" />}
       {preview.data && <PdfFrame key={preview.dataUpdatedAt} blob={preview.data} />}
     </Section>
   )

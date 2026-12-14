@@ -3,7 +3,9 @@ import { Search } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { TableSkeleton } from '@/components/skeletons'
 import type { Paginated } from '@/types/api'
 
 export interface Column<T> {
@@ -57,7 +59,7 @@ export function RecordList<T extends { id: string }>({
           />
         </div>
         {filters}
-        <span className="ml-auto text-[13px] text-muted-foreground">{data?.total ?? 0} registros</span>
+        {isLoading ? <Skeleton className="ml-auto h-4 w-20" /> : <span className="ml-auto text-[13px] text-muted-foreground">{data?.total ?? 0} registros</span>}
       </div>
       <div className="overflow-x-auto">
         <Table>
@@ -71,6 +73,7 @@ export function RecordList<T extends { id: string }>({
             </TableRow>
           </TableHeader>
           <TableBody>
+            {isLoading && <TableSkeleton columns={columns.map((c) => c.className)} />}
             {data?.data.map((row) => (
               <TableRow key={row.id} className="cursor-pointer" onClick={() => navigate(`${basePath}/${row.id}`)}>
                 {columns.map((c, i) => (

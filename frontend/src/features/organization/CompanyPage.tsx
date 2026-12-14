@@ -9,6 +9,7 @@ import { PageHeader, Section } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { FieldsSkeleton } from '@/components/skeletons'
 import { api, errorMessage } from '@/lib/api'
 import { TAX_ID_TYPE_LABELS, optionsOf } from '@/lib/labels'
 import type { Organization } from '@/types/api'
@@ -40,6 +41,11 @@ export function CompanyPage() {
         eliges cuáles mostrar.
       </p>
       {organization.isError && <p className="text-destructive">{errorMessage(organization.error)}</p>}
+      {organization.isPending && (
+        <Section title="Datos de la empresa" className="max-w-4xl">
+          <FieldsSkeleton />
+        </Section>
+      )}
       {organization.data && <CompanyForm key={organization.data.updatedAt} organization={organization.data} />}
     </>
   )

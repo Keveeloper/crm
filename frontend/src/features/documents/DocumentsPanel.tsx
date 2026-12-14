@@ -7,6 +7,7 @@ import { Section, Tag } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { api, errorMessage } from '@/lib/api'
 import { DOCUMENT_STATUS_LABELS, DOCUMENT_TYPE_LABELS, optionsOf, statusColor } from '@/lib/labels'
@@ -63,6 +64,7 @@ export function DocumentsPanel({
       }
     >
       <div className="grid grid-cols-1 gap-2 px-5 pb-4 sm:grid-cols-3">
+        {docs.isLoading && [1, 2, 3].map((i) => <Skeleton key={i} className="h-[58px] rounded-xl" />)}
         {docs.data?.checklist.map((item) => {
           const Icon = CHECK_ICONS[item.status]
           return (

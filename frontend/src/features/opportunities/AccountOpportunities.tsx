@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { Section, Tag } from '@/components/PageHeader'
 import { RecordFormDialog } from '@/components/records/RecordFormDialog'
 import { Button } from '@/components/ui/button'
+import { ListSkeleton } from '@/components/skeletons'
 import { fmtMoney } from '@/lib/format'
 import { OPPORTUNITY_TYPE_LABELS, STAGE_LABELS, statusColor } from '@/lib/labels'
 import { useCan } from '@/stores/auth.store'
@@ -34,6 +35,7 @@ function List({ account }: { account: { id: string; name: string } }) {
         )
       }
     >
+      {opportunities.isLoading && <ListSkeleton />}
       {opportunities.data?.data.length === 0 && <p className="px-5 pb-5 text-muted-foreground">Sin oportunidades.</p>}
       <ul>
         {opportunities.data?.data.map((o) => (

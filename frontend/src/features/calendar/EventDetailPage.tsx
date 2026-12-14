@@ -8,6 +8,7 @@ import { RecordDetails } from '@/components/records/RecordDetails'
 import { formValuesOf } from '@/components/records/fields'
 import { RecordFormDialog } from '@/components/records/RecordFormDialog'
 import { Button } from '@/components/ui/button'
+import { DetailSkeleton } from '@/components/skeletons'
 import { AuditInfo, RecordHistory } from '@/features/history/RecordHistory'
 import { toTaskInput } from '@/features/tasks/config'
 import { errorMessage } from '@/lib/api'
@@ -25,7 +26,7 @@ export function EventDetailPage() {
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
-  if (event.isPending) return <p className="text-muted-foreground">Cargando…</p>
+  if (event.isPending) return <DetailSkeleton />
   if (event.isError) return <p className="text-destructive">{errorMessage(event.error)}</p>
   const e = event.data
   const record = { ...e, owner: e.assignedTo } as unknown as Record<string, unknown>

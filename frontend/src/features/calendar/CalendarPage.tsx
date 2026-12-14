@@ -160,7 +160,7 @@ export function CalendarPage() {
           </div>
         </div>
         {items.isError && <p className="px-5 pb-4 text-destructive">{errorMessage(items.error)}</p>}
-        <div className="crm-calendar">
+        <div className={cn('crm-calendar', items.isLoading && 'animate-pulse')} aria-busy={items.isLoading}>
           <FullCalendar
             ref={calendar}
             plugins={PLUGINS}
