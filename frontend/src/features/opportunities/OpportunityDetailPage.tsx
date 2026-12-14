@@ -31,6 +31,7 @@ import {
   toastStageError,
 } from './config'
 import { LostDialog } from './LostDialog'
+import { ReopenDialog } from './ReopenDialog'
 
 export function OpportunityDetailPage() {
   const { id = '' } = useParams()
@@ -44,6 +45,7 @@ export function OpportunityDetailPage() {
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [losing, setLosing] = useState(false)
+  const [reopening, setReopening] = useState<OpportunityStage | null>(null)
 
   if (opportunity.isPending) return <DetailSkeleton />
   if (opportunity.isError) return <p className="text-destructive">{errorMessage(opportunity.error)}</p>
@@ -60,6 +62,9 @@ export function OpportunityDetailPage() {
         onError: (e) => toastStageError(e, stage),
       },
     )
+  const moveTo = (stage: OpportunityStage) => (stage === 'lost' ? setLosing(true) : setStage(stage))
+  // Una ganada puede estar facturada: antes de moverla se confirma.
+  const requestStage = (stage: OpportunityStage) => (o.stage === 'won' ? setReopening(stage) : moveTo(stage))
 
   return (
     <>
@@ -110,11 +115,11 @@ export function OpportunityDetailPage() {
           steps={STAGE_PATH}
           current={o.stage}
           labels={STAGE_LABELS}
-          onSelect={setStage}
+          onSelect={requestStage}
           disabled={!canEdit || update.isPending}
           action={
             canEdit && (
-              <Button variant="ghost" size="sm" onClick={() => setLosing(true)}>
+              <Button variant="ghost" size="sm" onClick={() => requestStage('lost')}>
                 Marcar perdida
               </Button>
             )
@@ -148,6 +153,17 @@ export function OpportunityDetailPage() {
           onSubmit={async (values) => {
             await update.mutateAsync(values)
             toast.success('Cambios guardados')
+          }}
+        />
+      )}
+      {reopening && (
+        <ReopenDialog
+          opportunity={o}
+          stage={reopening}
+          onClose={() => setReopening(null)}
+          onConfirm={() => {
+            moveTo(reopening)
+            setReopening(null)
           }}
         />
       )}
@@ -244,7 +260,7 @@ function OpportunityQuotes({ opportunityId }: { opportunityId: string }) {
             {q.validUntil && <span className="text-[13px] text-muted-foreground">Válida hasta {fmtDay(q.validUntil)}</span>}
             <span className="ml-auto font-semibold">{fmtMoney(q.total)}</span>
             {/* Con una aceptada ya se sabe qué se vende. Sin subtotal, no tiene productos. */}
-            {canEdit && !isSynced(q) && !hasAccepted && q.subtotal > 0 && (
+            {canEdit && !isSynced(q) && !hasAccepted && q.opportunity?.stage !== 'won' && q.subtotal > 0 && (
               <Button size="sm" variant="outline" disabled={sync.isPending} onClick={() => sync.mutate({ quote: q, on: true })}>
                 <RefreshCw /> Sincronizar
               </Button>

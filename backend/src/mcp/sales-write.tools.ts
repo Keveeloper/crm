@@ -208,7 +208,7 @@ export class SalesWriteTools {
   @Tool({
     name: 'editar_oportunidad',
     title: 'Editar una oportunidad',
-    description: `Cambia una oportunidad o la mueve de etapa. Una nueva venta se gana aceptando su cotización (cambiar_estado_cotizacion). ${KEEP}`,
+    description: `Cambia una oportunidad o la mueve de etapa. Una nueva venta se gana aceptando su cotización (cambiar_estado_cotizacion). Si ya está ganada, antes de cambiarla de etapa adviértele al usuario que puede estar facturada (primero va la nota crédito) y pide su confirmación. ${KEEP}`,
     inputSchema: updateOpportunity,
     ...EDIT,
   })
@@ -249,7 +249,7 @@ export class SalesWriteTools {
     name: 'cambiar_estado_cotizacion',
     title: 'Cambiar el estado de una cotización',
     description:
-      'Marca una cotización como enviada, aceptada o rechazada, o la vuelve a borrador. No le envía nada al cliente. Al aceptarla se sincroniza con su oportunidad.',
+      'Marca una cotización como enviada, aceptada o rechazada, o la vuelve a borrador. No le envía nada al cliente. Al aceptarla se sincroniza con su oportunidad. Si la oportunidad ya está ganada, la aceptada no se puede cambiar: no la reabras para lograrlo sin que el usuario lo pida.',
     inputSchema: setQuoteStatus,
     ...EDIT,
   })

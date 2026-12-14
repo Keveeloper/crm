@@ -278,6 +278,9 @@ export class OpportunitiesService {
       throw new ConflictException(
         `La oportunidad se vende con ${accepted.number}, que ya fue aceptada`,
       );
+    // La sincronizada ya está al día: cada cambio suyo llega a la oportunidad.
+    if (before.syncedQuoteId === quote.id) return;
+    this.assertNotWon(before);
     await this.copyQuote(manager, before, quote.id);
   }
 
@@ -287,8 +290,9 @@ export class OpportunitiesService {
     quote: Pick<Quote, 'id' | 'opportunityId'>,
   ) {
     const before = await this.lockForSync(manager, quote.opportunityId);
-    if (before.syncedQuoteId === quote.id)
-      await this.copyQuote(manager, before, quote.id);
+    if (before.syncedQuoteId !== quote.id) return;
+    this.assertNotWon(before);
+    await this.copyQuote(manager, before, quote.id);
   }
 
   /** Deja de sincronizarla. La oportunidad conserva los productos y el valor que tenía. */
@@ -299,6 +303,7 @@ export class OpportunitiesService {
     const me = this.auth.requireUser();
     const before = await this.lockForSync(manager, quote.opportunityId);
     if (before.syncedQuoteId !== quote.id) return;
+    this.assertNotWon(before);
     await manager.update(
       Opportunity,
       { id: before.id },
@@ -312,7 +317,23 @@ export class OpportunitiesService {
     );
   }
 
+  /** 409 si la oportunidad ya está ganada: la cotización con la que se ganó no cambia. */
+  async assertQuoteCanChange(
+    manager: EntityManager,
+    quote: Pick<Quote, 'opportunityId'>,
+  ) {
+    this.assertNotWon(await this.lockForSync(manager, quote.opportunityId));
+  }
+
   // ---------- Internos ----------
+
+  /** El valor de una ganada ya cuenta en los informes: para corregirlo hay que reabrirla. */
+  private assertNotWon(opportunity: Opportunity) {
+    if (opportunity.stage === 'won')
+      throw new ConflictException(
+        'La oportunidad ya está ganada: para cambiar su cotización, primero regrésala a una etapa abierta',
+      );
+  }
 
   /** Bloquea la oportunidad para que dos sincronizaciones a la vez no mezclen sus productos. */
   private lockForSync(manager: EntityManager, id: string) {

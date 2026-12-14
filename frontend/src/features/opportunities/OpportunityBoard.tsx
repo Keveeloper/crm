@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 import type { BoardColumn, Opportunity, OpportunityStage } from '@/types/api'
 import { toastStageError } from './config'
 import { LostDialog } from './LostDialog'
+import { ReopenDialog } from './ReopenDialog'
 
 const COLUMN_COLORS: Record<OpportunityStage, string> = {
   qualify: 'bg-brand',
@@ -72,6 +73,7 @@ export function OpportunityBoard({ params, canEdit }: { params: ListParams; canE
   const [dragging, setDragging] = useState<Opportunity | null>(null)
   const [over, setOver] = useState<OpportunityStage | null>(null)
   const [losing, setLosing] = useState<Opportunity | null>(null)
+  const [reopening, setReopening] = useState<{ card: Opportunity; stage: OpportunityStage } | null>(null)
 
   const move = useMutation({
     mutationFn: async ({ card, stage, lostReason }: { card: Opportunity; stage: OpportunityStage; lostReason?: string | null }) =>
@@ -92,17 +94,22 @@ export function OpportunityBoard({ params, canEdit }: { params: ListParams; canE
     },
     onSettled: (_data, _error, { card }) => {
       queryClient.invalidateQueries({ queryKey: ['opportunities'] })
+      queryClient.invalidateQueries({ queryKey: ['quotes'] })
       queryClient.invalidateQueries({ queryKey: ['history', 'opportunities', card.id] })
     },
   })
+
+  const moveTo = (card: Opportunity, stage: OpportunityStage) =>
+    stage === 'lost' ? setLosing(card) : move.mutate({ card, stage })
 
   const drop = (stage: OpportunityStage) => {
     const card = dragging
     setDragging(null)
     setOver(null)
     if (!card || card.stage === stage) return
-    if (stage === 'lost') setLosing(card)
-    else move.mutate({ card, stage })
+    // Una ganada puede estar facturada: antes de moverla se confirma.
+    if (card.stage === 'won') setReopening({ card, stage })
+    else moveTo(card, stage)
   }
 
   if (board.isError) return <p className="text-destructive">{errorMessage(board.error)}</p>
@@ -184,6 +191,17 @@ export function OpportunityBoard({ params, canEdit }: { params: ListParams; canE
           </section>
         ))}
       </div>
+      {reopening && (
+        <ReopenDialog
+          opportunity={reopening.card}
+          stage={reopening.stage}
+          onClose={() => setReopening(null)}
+          onConfirm={() => {
+            moveTo(reopening.card, reopening.stage)
+            setReopening(null)
+          }}
+        />
+      )}
       {losing && (
         <LostDialog
           name={losing.name}
