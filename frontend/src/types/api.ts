@@ -81,6 +81,8 @@ export interface HistoryEntry {
   oldValue: string | null
   newValue: string | null
   changedBy: UserRef | null
+  /** Aplicación conectada que hizo el cambio por esa persona, ej. "Claude". */
+  via: string | null
   changedAt: string
 }
 
@@ -179,6 +181,8 @@ export interface Activity extends Audited {
   completedAt: string | null
   status: TaskStatus
   priority: TaskPriority
+  /** Aplicación conectada que la creó, ej. "Claude". */
+  createdVia: string | null
   /** Una tarea general no tiene registro relacionado. */
   relatedType: RelatedType | null
   relatedId: string | null

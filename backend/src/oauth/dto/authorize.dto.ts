@@ -1,5 +1,6 @@
 import {
   Equals,
+  IsBoolean,
   IsOptional,
   IsString,
   IsUUID,
@@ -35,4 +36,11 @@ export class AuthorizeDto {
   @IsString()
   @MaxLength(500)
   resource?: string;
+}
+
+/** Lo que el usuario decidió en la pantalla de autorización. */
+export class ApproveDto extends AuthorizeDto {
+  /** true: también crear y editar. */
+  @IsBoolean()
+  canWrite: boolean;
 }

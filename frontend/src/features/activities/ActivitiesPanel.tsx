@@ -72,6 +72,7 @@ export function ActivitiesPanel({
                     </>
                   )}
                   {a.assignedTo?.name ?? 'Sin asignar'} · creada por {a.createdBy?.name ?? 'Sistema'}
+                  {a.createdVia && ` desde ${a.createdVia}`}
                 </div>
               </div>
               {canEdit && (

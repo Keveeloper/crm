@@ -33,4 +33,7 @@ export class User extends AuditedEntity {
 
   @Column({ type: 'timestamptz', nullable: true })
   lastLoginAt: Date | null;
+
+  /** No se guarda: aplicación conectada (ej. "Claude") que actúa por el usuario en esta petición. */
+  via?: string;
 }

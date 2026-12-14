@@ -1,17 +1,26 @@
-import { useMemo } from 'react'
-import { Check, X } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { FormError } from '@/components/FormField'
 import { Button } from '@/components/ui/button'
 import { AuthCard, AuthLayout } from '@/features/auth/AuthLayout'
 import { errorMessage } from '@/lib/api'
+import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth.store'
 import { useApproveConnection, useConnectRequest } from './api'
 
 const PARAMS = ['response_type', 'client_id', 'redirect_uri', 'code_challenge', 'code_challenge_method', 'state', 'resource']
 const LOCAL = ['localhost', '127.0.0.1', '[::1]']
 
-/** Una aplicación (Claude) pide permiso para consultar el CRM a nombre del usuario. */
+const ACCESS = [
+  { canWrite: false, label: 'Solo consultar', hint: 'Ve lo mismo que tú. No puede cambiar nada.' },
+  {
+    canWrite: true,
+    label: 'Consultar, crear y editar',
+    hint: 'También crea y edita tareas y candidatos, registra notas y llamadas, y agenda reuniones.',
+  },
+]
+
+/** Una aplicación (Claude) pide permiso para usar el CRM a nombre del usuario. */
 export function ConnectPage() {
   const [search] = useSearchParams()
   const request = useMemo(
@@ -21,6 +30,7 @@ export function ConnectPage() {
   const user = useAuthStore((s) => s.user)
   const app = useConnectRequest(request)
   const approve = useApproveConnection()
+  const [canWrite, setCanWrite] = useState(false)
 
   if (app.isPending) return <AuthLayout>Cargando…</AuthLayout>
   if (app.isError)
@@ -45,22 +55,37 @@ export function ConnectPage() {
     <AuthLayout>
       <AuthCard
         title={`Conectar ${app.data.name}`}
-        subtitle={`Quiere consultar el CRM con tu usuario, ${user?.email}.`}
+        subtitle={`Usará el CRM con tu usuario, ${user?.email}. Elige qué puede hacer:`}
         onSubmit={(e) => {
           e.preventDefault()
-          approve.mutate(request, { onSuccess: ({ redirectTo }) => window.location.assign(redirectTo) })
+          approve.mutate({ request, canWrite }, { onSuccess: ({ redirectTo }) => window.location.assign(redirectTo) })
         }}
       >
-        <ul className="flex flex-col gap-2.5 text-sm">
-          <li className="flex gap-2.5">
-            <Check className="mt-0.5 size-4 flex-none text-success" /> Podrá ver lo mismo que tú: cuentas, oportunidades, cotizaciones, tareas y casos.
-          </li>
-          <li className="flex gap-2.5">
-            <X className="mt-0.5 size-4 flex-none text-destructive" /> No podrá crear, cambiar ni eliminar nada.
-          </li>
-        </ul>
+        <div role="radiogroup" aria-label="Qué puede hacer" className="flex flex-col gap-2.5">
+          {ACCESS.map((option) => (
+            <label
+              key={option.label}
+              className={cn(
+                'flex cursor-pointer gap-3 rounded-[10px] border p-3.5 text-sm',
+                canWrite === option.canWrite ? 'border-brand bg-brand-soft' : 'border-border',
+              )}
+            >
+              <input
+                type="radio"
+                name="access"
+                checked={canWrite === option.canWrite}
+                onChange={() => setCanWrite(option.canWrite)}
+                className="mt-0.5 size-4 flex-none accent-brand"
+              />
+              <span>
+                <b className="block">{option.label}</b>
+                <span className="text-[13px] text-muted-foreground">{option.hint}</span>
+              </span>
+            </label>
+          ))}
+        </div>
         <p className="text-[13px] text-muted-foreground">
-          Los datos que consulte se envían a esa aplicación. Al autorizar vuelves a{' '}
+          En ningún caso puede eliminar. Los datos que consulte se envían a esa aplicación. Al autorizar vuelves a{' '}
           <b>{LOCAL.includes(app.data.host) ? 'un programa en este computador' : app.data.host}</b>. Si no empezaste tú esta conexión, cancela.
         </p>
         <FormError message={approve.isError ? errorMessage(approve.error) : null} />

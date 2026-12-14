@@ -44,6 +44,7 @@ export class HistoryService {
       recordId: record.id,
       field: 'created',
       changedById: this.auth.user?.id ?? null,
+      via: this.auth.user?.via ?? null,
     });
   }
 
@@ -71,6 +72,7 @@ export class HistoryService {
         oldValue: oldText,
         newValue: newText,
         changedById: this.auth.user?.id ?? null,
+        via: this.auth.user?.via ?? null,
       });
     }
     if (rows.length) await manager.insert(FieldHistory, rows);
@@ -91,7 +93,7 @@ export class HistoryService {
       .andWhere('h.recordId = :recordId', { recordId });
     if (search)
       qb.andWhere(
-        `(h.oldValue ILIKE :s OR h.newValue ILIKE :s OR changedBy.name ILIKE :s
+        `(h.oldValue ILIKE :s OR h.newValue ILIKE :s OR changedBy.name ILIKE :s OR h.via ILIKE :s
           OR h.field = ANY(:fields) OR h.oldValue = ANY(:values) OR h.newValue = ANY(:values))`,
         { s: `%${search}%`, fields: fields ?? [], values: values ?? [] },
       );

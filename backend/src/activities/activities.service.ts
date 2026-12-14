@@ -119,6 +119,7 @@ export class ActivitiesService {
         status: dto.status ?? (done ? 'completed' : 'pending'),
         completedAt: done ? new Date() : null,
         createdById: me.id,
+        createdVia: me.via ?? null,
         updatedById: me.id,
       }),
     );

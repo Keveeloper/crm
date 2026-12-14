@@ -12,6 +12,7 @@ import { RELATED_TYPES } from '../common/database/related-record.js';
 import { RequirePermission } from '../common/permissions/require-permission.decorator.js';
 import { OrganizationsService } from '../organizations/organizations.service.js';
 import { TasksService } from '../tasks/tasks.service.js';
+import { UsersService } from '../users/users.service.js';
 import {
   byId,
   date,
@@ -68,6 +69,7 @@ export class WorkTools {
   constructor(
     private readonly auth: AuthenticationContext,
     private readonly organizations: OrganizationsService,
+    private readonly users: UsersService,
     private readonly tasks: TasksService,
     private readonly calendar: CalendarService,
     private readonly cases: CasesService,
@@ -96,6 +98,18 @@ export class WorkTools {
         timeStyle: 'short',
       }),
     });
+  }
+
+  @Tool({
+    name: 'buscar_usuarios',
+    title: 'Buscar usuarios',
+    description:
+      'Personas activas de la empresa (id y nombre), para asignarles trabajo.',
+    annotations: READ_ONLY,
+  })
+  @Can.Anyone()
+  async findUsers() {
+    return toText(await this.users.lookup());
   }
 
   @Tool({
