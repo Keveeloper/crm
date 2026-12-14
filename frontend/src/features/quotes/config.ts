@@ -26,3 +26,6 @@ export function formatQuoteHistory(field: string, value: string | null) {
   if (['subtotal', 'discount', 'tax', 'total'].includes(field)) return fmtMoney(value)
   return value
 }
+
+/** Otra persona guardó los productos mientras tanto: la línea ya no existe. */
+export const LINES_CHANGED = 'Alguien más cambió los productos: cierra e inténtalo de nuevo'
