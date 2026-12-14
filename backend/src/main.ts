@@ -9,7 +9,15 @@ async function bootstrap() {
   // Una plantilla de cotización lleva dos imágenes (logo y firma) de hasta 90 KB.
   app.useBodyParser('json', { limit: '300kb' });
 
-  app.setGlobalPrefix('api/v1');
+  app.setGlobalPrefix('api/v1', {
+    // El MCP y OAuth van en la raíz, donde los busca Claude.
+    exclude: [
+      'mcp',
+      'oauth/register',
+      'oauth/token',
+      '.well-known/oauth-authorization-server',
+    ],
+  });
   app.enableCors({
     origin: (process.env.CORS_ORIGIN ?? 'http://localhost:5173')
       .split(',')

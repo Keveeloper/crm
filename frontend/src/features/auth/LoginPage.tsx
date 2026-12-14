@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 import { z } from 'zod'
 import { FormError, FormField } from '@/components/FormField'
 import { Button } from '@/components/ui/button'
@@ -16,14 +16,12 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>
 
 export function LoginPage() {
-  const navigate = useNavigate()
   const login = useLogin()
   const form = useForm<FormValues>({ resolver: zodResolver(schema) })
   const { errors } = form.formState
 
-  const onSubmit = form.handleSubmit((values) =>
-    login.mutate(values, { onSuccess: () => navigate('/', { replace: true }) }),
-  )
+  // Al guardar la sesión, GuestOnly lleva a la página que se quería abrir.
+  const onSubmit = form.handleSubmit((values) => login.mutate(values))
 
   return (
     <AuthLayout>

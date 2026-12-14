@@ -16,5 +16,6 @@ import { CasesService } from './cases.service.js';
   ],
   controllers: [CasesController],
   providers: [CasesService],
+  exports: [CasesService],
 })
 export class CasesModule {}

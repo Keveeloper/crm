@@ -15,5 +15,6 @@ import { CalendarService } from './calendar.service.js';
   ],
   controllers: [CalendarController],
   providers: [CalendarService, CalendarSharesService],
+  exports: [CalendarService],
 })
 export class CalendarModule {}

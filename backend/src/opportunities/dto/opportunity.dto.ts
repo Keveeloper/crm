@@ -111,4 +111,13 @@ export class ListOpportunitiesQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsString()
   ownerId?: string;
+
+  /** Cierre estimado desde / hasta, incluidos (AAAA-MM-DD). */
+  @IsOptional()
+  @IsDateOnly()
+  closeFrom?: string;
+
+  @IsOptional()
+  @IsDateOnly()
+  closeTo?: string;
 }

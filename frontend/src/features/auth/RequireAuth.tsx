@@ -1,4 +1,4 @@
-import { Navigate, Outlet } from 'react-router'
+import { Navigate, Outlet, useLocation } from 'react-router'
 import type { ReactNode } from 'react'
 import { useAuthStore, useCan } from '@/stores/auth.store'
 import type { AppModuleKey } from '@/types/api'
@@ -8,8 +8,9 @@ import { useMe } from './api'
 export function RequireAuth() {
   const token = useAuthStore((s) => s.token)
   const me = useMe()
+  const { pathname, search } = useLocation()
 
-  if (!token) return <Navigate to="/login" replace />
+  if (!token) return <Navigate to="/login" replace state={{ from: pathname + search }} />
   if (me.isPending) {
     return <div className="grid min-h-screen place-items-center text-muted-foreground">Cargando…</div>
   }
@@ -29,10 +30,11 @@ export function RequireAuth() {
   return <Outlet />
 }
 
-/** Rutas públicas (login/registro): si ya hay sesión, ir al inicio. */
+/** Rutas públicas (login/registro): si ya hay sesión, ir a donde iba o al inicio. */
 export function GuestOnly() {
   const token = useAuthStore((s) => s.token)
-  return token ? <Navigate to="/" replace /> : <Outlet />
+  const from = (useLocation().state as { from?: string } | null)?.from
+  return token ? <Navigate to={from ?? '/'} replace /> : <Outlet />
 }
 
 /** Muestra la página solo si el usuario puede ver el módulo. */

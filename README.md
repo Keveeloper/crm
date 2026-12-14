@@ -55,6 +55,8 @@ src/
   opportunities/  oportunidades: tablero por etapas, tipo Nueva venta / Renovación
   quotes/         cotizaciones: líneas, totales, estados y PDF
   quote-templates/ plantillas del PDF: logo, campos, columnas y firmas
+  oauth/          autorizar aplicaciones externas (Claude)
+  mcp/            herramientas de consulta para Claude
   cases/          casos de servicio al cliente
   common/         AuditedEntity, permisos, paginación, helpers
   database/       configuración de TypeORM y migraciones
@@ -177,10 +179,19 @@ Content-Type: application/json
 - Quien ve un calendario compartido no ve el registro relacionado si no tiene permiso sobre él.
 - Las API Keys nuevas ya traen el permiso **Calendario**; a las creadas antes hay que dárselo.
 
+### Claude (servidor MCP)
+
+El backend publica un servidor MCP en `/mcp` para preguntarle a Claude por los datos del CRM. Es **solo de consulta**.
+
+- Cada persona lo conecta desde el menú del avatar → **Conectar con Claude**, con su propio usuario: Claude ve lo mismo que ella. En Claude Code: `claude mcp add --transport http crm https://<tu-backend>/mcp` y luego `/mcp`.
+- `src/mcp/` tiene las herramientas. Cada una llama al servicio del módulo y declara su permiso con `@RequirePermission`, igual que los controladores.
+- `src/oauth/` autoriza las aplicaciones (OAuth 2.1 con PKCE). Solo acepta volver a Claude o al propio computador (`redirect-uri.ts`). Sus tokens solo sirven en `/mcp`, duran una hora y se renuevan solos; sin uso vencen a los 60 días.
+- Variables: `PUBLIC_URL` (dirección pública del backend) y `APP_URL` (la del front).
+
 ## Despliegue
 
 **Railway (backend + Postgres):** servicio con *Root Directory* `backend/` (usa el `Dockerfile`), más un Postgres.
-Variables: `DATABASE_URL` (por la red privada, sin SSL), `JWT_SECRET`, `CORS_ORIGIN=https://<tu-front>.pages.dev`, `ALLOW_SIGNUP=false`.
+Variables: `DATABASE_URL` (por la red privada, sin SSL), `JWT_SECRET`, `PUBLIC_URL`, `APP_URL`, `CORS_ORIGIN=https://<tu-front>.pages.dev`, `ALLOW_SIGNUP=false`.
 
 **Cloudflare Pages (frontend):** *Root directory* `frontend/`, build `npm run build`, salida `dist`.
 Variable: `VITE_API_URL=https://<tu-backend>.up.railway.app`. El archivo `public/_redirects` ya maneja las rutas del SPA.
@@ -191,4 +202,5 @@ Variable: `VITE_API_URL=https://<tu-backend>.up.railway.app`. El archivo `public
 2. ✅ Candidatos (API desde el SaaS + deduplicación), cuentas, contactos, actividades, tareas, calendario, documentos (URLs de Drive), conversión.
 3. ✅ Productos, oportunidades (kanban, tipo Nueva venta / Renovación), cotizaciones con PDF, listas de precios.
 4. Renovaciones automáticas desde el SaaS, webhooks.
-5. ✅ Casos (servicio al cliente). Pendiente: informes personalizados, dashboards, servidor MCP.
+5. ✅ Casos (servicio al cliente). Pendiente: informes personalizados, dashboards.
+6. ✅ Servidor MCP de consulta para Claude. Pendiente: crear y editar desde Claude.

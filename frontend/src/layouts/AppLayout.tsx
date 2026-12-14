@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Building2, KeyRound, LayoutTemplate, LogOut, Menu, Users } from 'lucide-react'
+import { Building2, KeyRound, LayoutTemplate, LogOut, Menu, Sparkles, Users } from 'lucide-react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import {
@@ -109,6 +109,9 @@ export function AppLayout() {
                   <KeyRound className="size-4" /> API Keys
                 </DropdownMenuItem>
               )}
+              <DropdownMenuItem className="gap-2.5 px-4 py-3" onClick={() => navigate('/connections')}>
+                <Sparkles className="size-4" /> Conectar con Claude
+              </DropdownMenuItem>
               <DropdownMenuSeparator className="m-0" />
               <DropdownMenuItem variant="destructive" className="gap-2.5 px-4 py-3" onClick={signOut}>
                 <LogOut className="size-4" /> Cerrar sesión

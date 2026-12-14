@@ -17,6 +17,8 @@ import { QuoteTemplate } from '../quote-templates/quote-template.entity.js';
 import { QuoteItem } from '../quotes/quote-item.entity.js';
 import { Quote } from '../quotes/quote.entity.js';
 import { FieldHistory } from '../history/field-history.entity.js';
+import { AppConnection } from '../oauth/app-connection.entity.js';
+import { OAuthClient } from '../oauth/oauth-client.entity.js';
 import { Organization } from '../organizations/organization.entity.js';
 import { User } from '../users/user.entity.js';
 
@@ -41,6 +43,8 @@ export const ENTITIES = [
   QuoteItem,
   QuoteTemplate,
   SupportCase,
+  OAuthClient,
+  AppConnection,
 ];
 
 const migrationsGlob = `${import.meta.dirname.replace(/\\/g, '/')}/migrations/*.js`;

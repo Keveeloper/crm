@@ -411,6 +411,8 @@ export class OpportunitiesService {
     type,
     accountId,
     ownerId,
+    closeFrom,
+    closeTo,
   }: ListOpportunitiesQueryDto): SelectQueryBuilder<Opportunity> {
     const qb = this.baseQuery();
     if (stage) qb.andWhere('opportunity.stage = :stage', { stage });
@@ -421,6 +423,9 @@ export class OpportunitiesService {
       qb.andWhere('opportunity.ownerId = :ownerId', {
         ownerId: ownerId === 'me' ? this.auth.requireUser().id : ownerId,
       });
+    if (closeFrom)
+      qb.andWhere('opportunity.closeDate >= :closeFrom', { closeFrom });
+    if (closeTo) qb.andWhere('opportunity.closeDate <= :closeTo', { closeTo });
     if (search)
       qb.andWhere('(opportunity.name ILIKE :s OR account.name ILIKE :s)', {
         s: `%${search}%`,

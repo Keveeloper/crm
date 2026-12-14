@@ -9,5 +9,6 @@ import { ProductsService } from './products.service.js';
   imports: [TypeOrmModule.forFeature([Product]), HistoryModule],
   controllers: [ProductsController],
   providers: [ProductsService],
+  exports: [ProductsService],
 })
 export class ProductsModule {}

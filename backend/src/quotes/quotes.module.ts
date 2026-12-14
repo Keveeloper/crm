@@ -20,5 +20,6 @@ import { QuotesService } from './quotes.service.js';
   ],
   controllers: [QuotesController],
   providers: [QuotesService],
+  exports: [QuotesService],
 })
 export class QuotesModule {}

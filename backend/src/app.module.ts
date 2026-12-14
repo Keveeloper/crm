@@ -18,6 +18,8 @@ import { DocumentsModule } from './documents/documents.module.js';
 import { HealthController } from './health/health.controller.js';
 import { HistoryModule } from './history/history.module.js';
 import { LeadsModule } from './leads/leads.module.js';
+import { CrmMcpModule } from './mcp/mcp.module.js';
+import { OAuthModule } from './oauth/oauth.module.js';
 import { OpportunitiesModule } from './opportunities/opportunities.module.js';
 import { OrganizationsModule } from './organizations/organizations.module.js';
 import { QuoteTemplatesModule } from './quote-templates/quote-templates.module.js';
@@ -77,6 +79,9 @@ import { UsersModule } from './users/users.module.js';
     QuotesModule,
     // Servicio al cliente
     CasesModule,
+    // Consultas desde Claude
+    OAuthModule,
+    CrmMcpModule,
   ],
   controllers: [HealthController],
 })
