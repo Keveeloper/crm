@@ -54,6 +54,8 @@ export const MODULE_LABELS: Record<AppModuleKey, string> = {
   dashboard: 'Inicio',
   tasks: 'Tareas',
   calendar: 'Calendario',
+  calls: 'Llamadas',
+  notes: 'Notas',
   leads: 'Candidatos',
   accounts: 'Cuentas',
   contacts: 'Contactos',

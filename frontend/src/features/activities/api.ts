@@ -2,6 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import type { Activity, ActivityType, RelatedType } from '@/types/api'
 
+/** Módulo donde se abre cada tipo de actividad. */
+export const ACTIVITY_MODULES = { task: 'tasks', meeting: 'calendar', call: 'calls', note: 'notes' } as const
+
 export interface ActivityInput {
   type?: ActivityType
   subject?: string
@@ -28,12 +31,15 @@ export function useMyActivities() {
   })
 }
 
-/** Crear, actualizar y borrar refrescan todas las listas de actividades y los módulos de tareas y calendario. */
+/** Crear, actualizar y borrar refrescan todas las listas de actividades y el módulo de cada tipo. */
 export function useActivityMutations() {
   const queryClient = useQueryClient()
   const onSuccess = () => {
-    for (const queryKey of [['activities'], ['tasks'], ['calendar'], ['history', 'tasks'], ['history', 'calendar']])
-      queryClient.invalidateQueries({ queryKey })
+    queryClient.invalidateQueries({ queryKey: ['activities'] })
+    for (const module of Object.values(ACTIVITY_MODULES)) {
+      queryClient.invalidateQueries({ queryKey: [module] })
+      queryClient.invalidateQueries({ queryKey: ['history', module] })
+    }
   }
   return {
     create: useMutation({

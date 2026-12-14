@@ -14,7 +14,10 @@ import {
   type RelatedType,
 } from '../common/database/related-record.js';
 import { assertPermission } from '../common/permissions/assert-permission.js';
-import { hasPermission } from '../common/permissions/permissions.js';
+import {
+  hasPermission,
+  type AppModuleKey,
+} from '../common/permissions/permissions.js';
 import { HistoryService } from '../history/history.service.js';
 import {
   Activity,
@@ -25,13 +28,16 @@ import {
 import { CreateActivityDto, UpdateActivityDto } from './dto/activity.dto.js';
 
 /** Módulo de cada tipo: define su permiso y la clave de su historial. */
-const MODULE_BY_TYPE = { task: 'tasks', meeting: 'calendar' } as const;
-const moduleOf = (type: ActivityType) =>
-  type === 'task' || type === 'meeting' ? MODULE_BY_TYPE[type] : null;
+const MODULE_BY_TYPE = {
+  task: 'tasks',
+  meeting: 'calendar',
+  call: 'calls',
+  note: 'notes',
+} as const satisfies Record<ActivityType, AppModuleKey>;
 
 const HOUR = 60 * 60 * 1000;
 
-/** Lo que los módulos de tareas y calendario agregan a una actividad. */
+/** Lo que los módulos de cada tipo agregan a una actividad. */
 interface ExtraFields {
   status?: TaskStatus;
   priority?: TaskPriority;
@@ -123,8 +129,7 @@ export class ActivitiesService {
         updatedById: me.id,
       }),
     );
-    const module = moduleOf(activity.type);
-    if (module) await this.history.recordCreated(module, activity);
+    await this.history.recordCreated(MODULE_BY_TYPE[activity.type], activity);
     return this.findOne(activity.id);
   }
 
@@ -157,9 +162,10 @@ export class ActivitiesService {
         updatedById: me.id,
       },
     );
-    const module = moduleOf(before.type);
-    if (module)
-      await this.recordChanges(module, before, { ...changes, status });
+    await this.recordChanges(MODULE_BY_TYPE[before.type], before, {
+      ...changes,
+      status,
+    });
     return this.findOne(id);
   }
 
@@ -169,7 +175,7 @@ export class ActivitiesService {
     if (activity.type === 'meeting') this.assertCanEdit(activity);
     else if (activity.relatedType)
       assertPermission(me, activity.relatedType, 'edit');
-    else assertPermission(me, 'tasks', 'delete');
+    else assertPermission(me, MODULE_BY_TYPE[activity.type], 'delete');
     await this.repo.delete({ id, organizationId: me.organizationId });
   }
 
@@ -181,7 +187,7 @@ export class ActivitiesService {
       return hasPermission(me, activity.relatedType, 'edit');
     // Un evento sin registro es personal: aparte de su responsable, solo lo cambia quien lo creó.
     if (activity.type === 'meeting') return activity.createdById === me.id;
-    return hasPermission(me, 'tasks', 'edit');
+    return hasPermission(me, MODULE_BY_TYPE[activity.type], 'edit');
   }
 
   /** Mueve las actividades de un registro a otro (al convertir un candidato). */
@@ -230,7 +236,7 @@ export class ActivitiesService {
     return { dueAt: start, endAt };
   }
 
-  /** El registro relacionado debe existir y poderse editar. Las tareas y eventos pueden no tenerlo. */
+  /** El registro relacionado debe existir y poderse editar. Puede no tenerlo. */
   private async assertRelated(
     dto: ExtraFields,
     type: ActivityType,
@@ -246,8 +252,7 @@ export class ActivitiesService {
       relatedType === before.relatedType
     )
       return;
-    const module = relatedType ?? moduleOf(type);
-    if (module) assertPermission(me, module, 'edit');
+    assertPermission(me, relatedType ?? MODULE_BY_TYPE[type], 'edit');
     if (relatedType && relatedId)
       await assertRelatedExists(
         this.repo.manager,

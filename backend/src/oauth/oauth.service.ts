@@ -18,6 +18,7 @@ import {
   Repository,
   type FindOptionsWhere,
 } from 'typeorm';
+import { ApiKeyAuth } from '../api-keys/api-key-auth.provider.js';
 import { UsersService } from '../users/users.service.js';
 import { AppConnection } from './app-connection.entity.js';
 import type { ApproveDto, AuthorizeDto } from './dto/authorize.dto.js';
@@ -44,7 +45,7 @@ const oauthError = (error: string, error_description: string) =>
   new BadRequestException({ error, error_description });
 
 /**
- * Permite que una aplicación como Claude consulte el CRM en nombre de un usuario (OAuth 2.1 con PKCE).
+ * Permite que un asistente como Claude use el CRM en nombre de un usuario (OAuth 2.1 con PKCE).
  * Los tokens tienen la forma `mcp_<id de la conexión>.<secreto>` y solo sirven en /mcp.
  */
 @Injectable()
@@ -62,6 +63,7 @@ export class OAuthService implements McpTokenVerifier {
     private readonly connections: Repository<AppConnection>,
     private readonly auth: AuthenticationContext,
     private readonly users: UsersService,
+    private readonly apiKeys: ApiKeyAuth,
     config: ConfigService,
   ) {
     const url = (key: string, fallback: string) =>
@@ -92,16 +94,16 @@ export class OAuthService implements McpTokenVerifier {
   // ---------- La aplicación ----------
 
   async register(body: Record<string, unknown>) {
-    const uris = body?.redirect_uris;
-    if (
-      !Array.isArray(uris) ||
-      uris.length === 0 ||
-      uris.length > 10 ||
-      !uris.every(isAllowedRedirect)
-    )
+    // Algunas (ej. Cursor) registran varias a la vez: se guardan solo las permitidas.
+    const requested = body?.redirect_uris;
+    const uris =
+      Array.isArray(requested) && requested.length <= 10
+        ? requested.filter(isAllowedRedirect)
+        : [];
+    if (!uris.length)
       throw oauthError(
         'invalid_redirect_uri',
-        'Solo se aceptan las direcciones de Claude o del propio computador',
+        'Solo se aceptan las direcciones de Claude, ChatGPT o del propio computador',
       );
     await this.removeUnusedClients();
     const name = typeof body.client_name === 'string' ? body.client_name : '';
@@ -151,6 +153,7 @@ export class OAuthService implements McpTokenVerifier {
 
   /** Lo llama el endpoint /mcp en cada petición. */
   async verifyAccessToken(token: string) {
+    if (token.startsWith('crm_')) return this.verifyApiKey(token);
     const { id, hash } = this.parse(token);
     const connection = await this.connections.findOne({
       where: {
@@ -172,6 +175,23 @@ export class OAuthService implements McpTokenVerifier {
       expiresAt: Math.floor(connection.accessExpiresAt!.getTime() / 1000),
       resource: new URL(this.resource),
       extra: { user },
+    };
+  }
+
+  /** Agentes sin pantalla para iniciar sesión: usan una API Key, con los permisos que tenga. */
+  private async verifyApiKey(token: string) {
+    const key = await this.apiKeys.verify(token);
+    if (!key) return null;
+    return {
+      token,
+      clientId: `api-key:${key.id}`,
+      scopes: SCOPES,
+      // El MCP exige un vencimiento: se vuelve a revisar en cada petición.
+      expiresAt: Math.floor(
+        (key.expiresAt ?? fromNow(ACCESS_TTL)).getTime() / 1000,
+      ),
+      resource: new URL(this.resource),
+      extra: { user: key.user },
     };
   }
 

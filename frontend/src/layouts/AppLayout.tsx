@@ -15,7 +15,9 @@ import { API_URL } from '@/lib/api'
 import { ROLE_LABELS, initials } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth.store'
-import { NAV_ITEMS } from './nav'
+import { NAV_ITEMS, groupItems, isCurrent, navTabClass, type NavItem } from './nav'
+import { NavGroup } from './NavGroup'
+import { NavIcon } from './NavIcon'
 
 /** Header azul con pestañas por módulo (como la demo) y el contenido debajo. */
 export function AppLayout() {
@@ -26,10 +28,11 @@ export function AppLayout() {
   const queryClient = useQueryClient()
   const [menuOpen, setMenuOpen] = useState(false)
 
-  const can = (module: (typeof NAV_ITEMS)[number]['module']) =>
+  const can = (module: NavItem['module']) =>
     user.role === 'admin' || user.permissions?.[module]?.view === true
   const items = NAV_ITEMS.filter((item) => can(item.module))
-  const current = items.find((i) => (i.to === '/' ? location.pathname === '/' : location.pathname.startsWith(i.to)))
+  const sections = groupItems(items)
+  const current = items.find((item) => isCurrent(item, location.pathname))
 
   const signOut = () => {
     logout()
@@ -45,22 +48,18 @@ export function AppLayout() {
             <CompanyLogo />
           </NavLink>
 
-          <nav className="ml-3 hidden min-w-0 flex-1 items-center gap-0.5 overflow-x-auto xl:flex">
-            {items.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.to === '/'}
-                className={({ isActive }) =>
-                  cn(
-                    'h-9 rounded-lg px-3 text-sm leading-9 whitespace-nowrap transition-colors hover:bg-white/12',
-                    isActive ? 'bg-white/18 font-semibold text-white' : 'text-white/85',
-                  )
-                }
-              >
-                {item.label}
-              </NavLink>
-            ))}
+          <nav className="ml-3 hidden min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] xl:flex">
+            {sections.map(({ group, items }) =>
+              group ? (
+                <NavGroup key={group} label={group} items={items} />
+              ) : (
+                items.map((item) => (
+                  <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => navTabClass(isActive)}>
+                    {item.label}
+                  </NavLink>
+                ))
+              ),
+            )}
           </nav>
 
           <div className="min-w-0 flex-1 truncate text-sm font-semibold text-white/85 xl:hidden">
@@ -111,7 +110,7 @@ export function AppLayout() {
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem className="gap-2.5 px-4 py-3" onClick={() => navigate('/connections')}>
-                <Sparkles className="size-4" /> Conectar con Claude
+                <Sparkles className="size-4" /> Conectar asistentes de IA
               </DropdownMenuItem>
               <DropdownMenuItem asChild className="gap-2.5 px-4 py-3">
                 <a href={`${API_URL}/api/docs`} target="_blank" rel="noreferrer">
@@ -127,25 +126,31 @@ export function AppLayout() {
         </div>
 
         {menuOpen && (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-1 border-t border-white/15 px-[clamp(12px,3vw,28px)] pt-2 pb-4 xl:hidden">
-            {items.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.to === '/'}
-                onClick={() => setMenuOpen(false)}
-                className={({ isActive }) =>
-                  cn(
-                    'flex min-h-12 items-center gap-3 rounded-[10px] px-2.5 py-2 text-[15px]',
-                    isActive ? 'bg-white/18 font-semibold' : 'text-white/90',
-                  )
-                }
+          <div className="grid max-h-[calc(100dvh-4rem)] grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-1 overflow-y-auto border-t border-white/15 px-[clamp(12px,3vw,28px)] pt-2 pb-4 xl:hidden">
+            {sections.map(({ group, items }) => (
+              <div
+                key={group ?? items[0].to}
+                className={cn(group ? 'col-span-full my-1 grid grid-cols-[inherit] gap-1 border-y border-white/15 py-2' : 'contents')}
               >
-                <span className={cn('grid size-8 flex-none place-items-center rounded-lg', item.iconClass)}>
-                  <item.icon className="size-4" />
-                </span>
-                {item.label}
-              </NavLink>
+                {group && <p className="col-span-full px-2.5 pt-1 text-xs font-semibold tracking-wide text-white/70 uppercase">{group}</p>}
+                {items.map((item) => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.to === '/'}
+                    onClick={() => setMenuOpen(false)}
+                    className={({ isActive }) =>
+                      cn(
+                        'flex min-h-12 items-center gap-3 rounded-[10px] px-2.5 py-2 text-[15px]',
+                        isActive ? 'bg-white/18 font-semibold' : 'text-white/90',
+                      )
+                    }
+                  >
+                    <NavIcon item={item} />
+                    {item.label}
+                  </NavLink>
+                ))}
+              </div>
             ))}
           </div>
         )}

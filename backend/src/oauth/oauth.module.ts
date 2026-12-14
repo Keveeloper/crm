@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ApiKeysModule } from '../api-keys/api-keys.module.js';
 import { UsersModule } from '../users/users.module.js';
 import { AppConnection } from './app-connection.entity.js';
 import { McpAuth } from './mcp-auth.provider.js';
@@ -11,6 +12,7 @@ import { OAuthService } from './oauth.service.js';
   imports: [
     TypeOrmModule.forFeature([OAuthClient, AppConnection]),
     UsersModule,
+    ApiKeysModule,
   ],
   controllers: [OAuthController, ConnectionsController],
   providers: [OAuthService, McpAuth],

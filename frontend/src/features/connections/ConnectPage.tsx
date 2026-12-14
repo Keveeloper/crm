@@ -16,11 +16,11 @@ const ACCESS = [
   {
     canWrite: true,
     label: 'Consultar, crear y editar',
-    hint: 'También crea y edita tareas y candidatos, registra notas y llamadas, y agenda reuniones.',
+    hint: 'También crea y edita clientes, ventas, cotizaciones, precios, casos, tareas, reuniones, llamadas y notas, hasta donde llegue tu usuario.',
   },
 ]
 
-/** Una aplicación (Claude) pide permiso para usar el CRM a nombre del usuario. */
+/** Un asistente (Claude, ChatGPT…) pide permiso para usar el CRM a nombre del usuario. */
 export function ConnectPage() {
   const [search] = useSearchParams()
   const request = useMemo(

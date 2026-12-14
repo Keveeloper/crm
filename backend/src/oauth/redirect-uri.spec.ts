@@ -1,6 +1,14 @@
 import { isAllowedRedirect, matchesRedirect } from './redirect-uri.js';
 
 describe('redirect-uri', () => {
+  it('acepta los conectores de ChatGPT', () => {
+    for (const path of [
+      'connector_platform_oauth_redirect',
+      'connector/oauth/a-B_1',
+    ])
+      expect(isAllowedRedirect(`https://chatgpt.com/${path}`)).toBe(true);
+  });
+
   it('acepta Claude y programas locales', () => {
     expect(isAllowedRedirect('https://claude.ai/api/mcp/auth_callback')).toBe(
       true,
@@ -11,6 +19,10 @@ describe('redirect-uri', () => {
   it('rechaza otros sitios y trucos', () => {
     for (const uri of [
       'https://evil.com/callback',
+      'https://chatgpt.com/aip/g-123/oauth/callback',
+      'https://chatgpt.com/connector/oauth/../../aip/x',
+      'https://chatgpt.com.evil.com/connector/oauth/x',
+      'cursor://anysphere.cursor-mcp/oauth/callback',
       'https://claude.ai.evil.com/callback',
       'https://claude.ai@evil.com/callback',
       'http://claude.ai/callback',

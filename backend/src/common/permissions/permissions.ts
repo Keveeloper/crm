@@ -6,6 +6,8 @@ export const APP_MODULES = [
   'dashboard',
   'tasks',
   'calendar',
+  'calls',
+  'notes',
   'leads',
   'accounts',
   'contacts',
@@ -48,7 +50,12 @@ const SALES_MODULES: AppModuleKey[] = [
   'quotes',
 ];
 /** Trabajo del día a día: cada quien maneja lo suyo por completo. */
-const PERSONAL_MODULES: AppModuleKey[] = ['tasks', 'calendar'];
+const PERSONAL_MODULES: AppModuleKey[] = [
+  'tasks',
+  'calendar',
+  'calls',
+  'notes',
+];
 const INTEGRATION_MODULES: AppModuleKey[] = [
   ...SALES_MODULES,
   ...PERSONAL_MODULES,

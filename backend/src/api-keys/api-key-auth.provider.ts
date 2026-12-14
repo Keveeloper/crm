@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ApiKeyProvider, AuthenticationRegistry } from '@nestjs/authentication';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { IsNull, Repository } from 'typeorm';
 import type { User } from '../users/user.entity.js';
 import { ApiKey } from './api-key.entity.js';
@@ -33,5 +34,17 @@ export class ApiKeyAuth extends ApiKeyProvider<User> {
       { lastUsedAt: new Date() },
     );
     return { hash: key.hash, user: key.user, expiresAt: key.expiresAt };
+  }
+
+  /** Para /mcp, que no pasa por `authenticate`: mismas reglas. null si la llave no sirve. */
+  async verify(token: string) {
+    const id = /^crm_([\da-f]{16})_[\w-]{43}$/.exec(token)?.[1];
+    const key = id ? await this.findKey(id) : null;
+    const hash = createHash('sha256').update(token).digest();
+    const stored = Buffer.from(key?.hash ?? '', 'base64url');
+    if (!key || stored.length !== hash.length || !timingSafeEqual(stored, hash))
+      return null;
+    if (key.expiresAt && key.expiresAt <= new Date()) return null;
+    return { id, user: key.user, expiresAt: key.expiresAt };
   }
 }

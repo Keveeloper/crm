@@ -3,6 +3,7 @@ import { EVENT_FIELD_LABELS, formatEventHistory } from '@/features/calendar/conf
 import { CASE_FIELD_LABELS, formatCaseHistory } from '@/features/cases/config'
 import { CONTACT_FIELD_LABELS, formatContactHistory } from '@/features/contacts/config'
 import { LEAD_FIELD_LABELS, formatLeadHistory } from '@/features/leads/config'
+import { CALL_FIELD_LABELS, NOTE_FIELD_LABELS, formatLogHistory } from '@/features/logs/config'
 import { OPPORTUNITY_FIELD_LABELS, formatOpportunityHistory } from '@/features/opportunities/config'
 import { PRICE_BOOK_FIELD_LABELS, formatPriceBookHistory } from '@/features/pricebooks/config'
 import { PRODUCT_FIELD_LABELS, formatProductHistory } from '@/features/products/config'
@@ -90,6 +91,8 @@ const REGISTRY: Partial<Record<AppModuleKey, HistoryConfig>> = {
     nameKey: 'subject',
   },
   calendar: { label: 'Evento', fields: EVENT_FIELD_LABELS, format: formatEventHistory, values: [], nameKey: 'subject' },
+  calls: { label: 'Llamada', fields: CALL_FIELD_LABELS, format: formatLogHistory, values: [], nameKey: 'subject' },
+  notes: { label: 'Nota', fields: NOTE_FIELD_LABELS, format: formatLogHistory, values: [], nameKey: 'subject' },
   users: { label: 'Usuario', fields: USER_FIELD_LABELS, format: formatUserHistory, values: [ROLE_LABELS] },
 }
 

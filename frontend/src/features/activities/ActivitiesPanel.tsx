@@ -14,7 +14,7 @@ import { ACTIVITY_TYPE_LABELS } from '@/lib/labels'
 import { cn } from '@/lib/utils'
 import { useAuthStore, useCan } from '@/stores/auth.store'
 import type { ActivityType, RelatedType } from '@/types/api'
-import { useActivities, useActivityMutations } from './api'
+import { ACTIVITY_MODULES, useActivities, useActivityMutations } from './api'
 
 const ICONS = { task: CheckCircle2, call: Phone, meeting: Users, note: NotebookPen }
 
@@ -30,8 +30,7 @@ export function ActivitiesPanel({
 }) {
   const activities = useActivities(relatedType, relatedId)
   const { remove } = useActivityMutations()
-  const canTasks = useCan('tasks')
-  const canCalendar = useCan('calendar')
+  const canView = { task: useCan('tasks'), meeting: useCan('calendar'), call: useCan('calls'), note: useCan('notes') }
 
   return (
     <Section title="Actividad" aside={<span className="text-[13px] text-muted-foreground">{activities.data?.length ?? 0}</span>}>
@@ -41,7 +40,7 @@ export function ActivitiesPanel({
         {activities.data?.map((a) => {
           const Icon = ICONS[a.type]
           const overdue = isOverdue(a)
-          const href = a.type === 'task' && canTasks ? `/tasks/${a.id}` : a.type === 'meeting' && canCalendar ? `/calendar/${a.id}` : null
+          const href = canView[a.type] ? `/${ACTIVITY_MODULES[a.type]}/${a.id}` : null
           const subjectClass = cn('font-semibold', a.type === 'task' && a.completedAt && 'text-muted-foreground line-through')
           return (
             <li key={a.id} className="group flex gap-3 border-t border-[#F0F1F4] px-5 py-3">
