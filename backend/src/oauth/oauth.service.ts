@@ -20,9 +20,10 @@ import {
 } from 'typeorm';
 import { UsersService } from '../users/users.service.js';
 import { AppConnection } from './app-connection.entity.js';
-import type { AuthorizeDto } from './dto/authorize.dto.js';
+import type { ApproveDto, AuthorizeDto } from './dto/authorize.dto.js';
 import { OAuthClient } from './oauth-client.entity.js';
 import { isAllowedRedirect, matchesRedirect } from './redirect-uri.js';
+import { READ_SCOPE, SCOPES } from './scopes.js';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -31,8 +32,8 @@ const ACCESS_TTL = 60 * MINUTE;
 /** Se renueva con cada uso: sin usarla por este tiempo, hay que volver a autorizar. */
 const REFRESH_TTL = 60 * DAY;
 
-/** Por ahora las aplicaciones solo pueden consultar. */
-const SCOPE = 'crm:read';
+const scopesOf = ({ canWrite }: AppConnection) =>
+  canWrite ? SCOPES : [READ_SCOPE];
 
 const sha256 = (value: string, encoding: 'hex' | 'base64url' = 'hex') =>
   createHash('sha256').update(value).digest(encoding);
@@ -83,7 +84,7 @@ export class OAuthService implements McpTokenVerifier {
       grant_types_supported: ['authorization_code', 'refresh_token'],
       token_endpoint_auth_methods_supported: ['none'],
       code_challenge_methods_supported: ['S256'],
-      scopes_supported: [SCOPE],
+      scopes_supported: SCOPES,
       authorization_response_iss_parameter_supported: true,
     };
   }
@@ -118,7 +119,7 @@ export class OAuthService implements McpTokenVerifier {
       grant_types: ['authorization_code', 'refresh_token'],
       response_types: ['code'],
       token_endpoint_auth_method: 'none',
-      scope: SCOPE,
+      scope: SCOPES.join(' '),
     };
   }
 
@@ -151,19 +152,23 @@ export class OAuthService implements McpTokenVerifier {
   /** Lo llama el endpoint /mcp en cada petición. */
   async verifyAccessToken(token: string) {
     const { id, hash } = this.parse(token);
-    const connection = await this.connections.findOneBy({
-      id,
-      accessHash: hash,
-      accessExpiresAt: MoreThan(new Date()),
+    const connection = await this.connections.findOne({
+      where: {
+        id,
+        accessHash: hash,
+        accessExpiresAt: MoreThan(new Date()),
+      },
+      relations: { client: true },
     });
     const user =
       connection && (await this.users.findActiveById(connection.userId));
     if (!user) return null;
     await this.connections.update({ id }, { lastUsedAt: new Date() });
+    user.via = connection.client!.name;
     return {
       token,
       clientId: connection.clientId,
-      scopes: [SCOPE],
+      scopes: scopesOf(connection),
       expiresAt: Math.floor(connection.accessExpiresAt!.getTime() / 1000),
       resource: new URL(this.resource),
       extra: { user },
@@ -184,7 +189,7 @@ export class OAuthService implements McpTokenVerifier {
   }
 
   /** Crea la conexión y devuelve a dónde volver con el código. */
-  async approve(dto: AuthorizeDto) {
+  async approve(dto: ApproveDto) {
     const user = this.auth.requireUser();
     if (user.type !== 'standard')
       throw new ForbiddenException('Solo una persona puede autorizar');
@@ -196,6 +201,7 @@ export class OAuthService implements McpTokenVerifier {
         clientId: dto.client_id,
         redirectUri: dto.redirect_uri,
         codeChallenge: dto.code_challenge,
+        canWrite: dto.canWrite,
         codeHash: sha256(secret),
         expiresAt: fromNow(CODE_TTL),
       }),
@@ -220,11 +226,12 @@ export class OAuthService implements McpTokenVerifier {
     });
     return {
       url: this.resource,
-      connections: connections.map(({ id, client, createdAt, lastUsedAt }) => ({
-        id,
-        name: client!.name,
-        createdAt,
-        lastUsedAt,
+      connections: connections.map((c) => ({
+        id: c.id,
+        name: c.client!.name,
+        canWrite: c.canWrite,
+        createdAt: c.createdAt,
+        lastUsedAt: c.lastUsedAt,
       })),
     };
   }
@@ -264,12 +271,14 @@ export class OAuthService implements McpTokenVerifier {
     );
     if (!affected)
       throw oauthError('invalid_grant', 'El permiso venció o ya se usó');
+    // Puede ser menos de lo que pidió la aplicación: manda lo que eligió el usuario.
+    const connection = await this.connections.findOneByOrFail({ id });
     return {
       access_token: `mcp_${id}.${access}`,
       token_type: 'Bearer',
       expires_in: ACCESS_TTL / 1000,
       refresh_token: `mcp_${id}.${refresh}`,
-      scope: SCOPE,
+      scope: scopesOf(connection).join(' '),
     };
   }
 

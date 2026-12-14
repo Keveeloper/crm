@@ -4,7 +4,7 @@ import { api } from '@/lib/api'
 interface Connections {
   /** Dirección del servidor MCP, para pegarla en Claude. */
   url: string
-  connections: { id: string; name: string; createdAt: string; lastUsedAt: string | null }[]
+  connections: { id: string; name: string; canWrite: boolean; createdAt: string; lastUsedAt: string | null }[]
 }
 
 /** Lo que manda la aplicación en la dirección de /connect (nombres de OAuth). */
@@ -29,7 +29,8 @@ export function useConnectRequest(request: ConnectRequest) {
 /** Autoriza y devuelve a dónde volver. */
 export function useApproveConnection() {
   return useMutation({
-    mutationFn: async (request: ConnectRequest) => (await api.post<{ redirectTo: string }>('/connections', request)).data,
+    mutationFn: async ({ request, canWrite }: { request: ConnectRequest; canWrite: boolean }) =>
+      (await api.post<{ redirectTo: string }>('/connections', { ...request, canWrite })).data,
   })
 }
 

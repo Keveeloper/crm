@@ -35,7 +35,8 @@ export function HistoryRows({ entityType, entries }: { entityType: string; entri
             )}
           </span>
           <span className="text-[13px] text-muted-foreground">
-            {h.changedBy?.name ?? 'Sistema'} · {fmtDateTime(h.changedAt)}
+            {h.changedBy?.name ?? 'Sistema'}
+            {h.via && ` desde ${h.via}`} · {fmtDateTime(h.changedAt)}
           </span>
         </li>
       ))}

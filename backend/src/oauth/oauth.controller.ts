@@ -16,7 +16,7 @@ import { Can } from '@nestjs/authorization';
 import { ApiBearerAuth, ApiExcludeController, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { ClientThrottlerGuard } from '../common/guards/client-throttler.guard.js';
-import { AuthorizeDto } from './dto/authorize.dto.js';
+import { ApproveDto, AuthorizeDto } from './dto/authorize.dto.js';
 import { OAuthService } from './oauth.service.js';
 
 /** Rutas que usa la aplicación (Claude), en la raíz y con los nombres del estándar OAuth. */
@@ -66,7 +66,7 @@ export class ConnectionsController {
   }
 
   @Post()
-  approve(@Body() dto: AuthorizeDto) {
+  approve(@Body() dto: ApproveDto) {
     return this.oauth.approve(dto);
   }
 

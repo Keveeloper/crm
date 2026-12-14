@@ -66,6 +66,10 @@ export class Activity extends AuditedEntity {
   @Column({ type: 'uuid', nullable: true })
   relatedId: string | null;
 
+  /** Aplicación conectada que la creó por el usuario (ej. "Claude"): las notas y llamadas no tienen historial. */
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  createdVia: string | null;
+
   @Index()
   @Column({ type: 'uuid', nullable: true })
   assignedToId: string | null;

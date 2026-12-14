@@ -56,7 +56,7 @@ src/
   quotes/         cotizaciones: líneas, totales, estados y PDF
   quote-templates/ plantillas del PDF: logo, campos, columnas y firmas
   oauth/          autorizar aplicaciones externas (Claude)
-  mcp/            herramientas de consulta para Claude
+  mcp/            herramientas para Claude
   cases/          casos de servicio al cliente
   common/         AuditedEntity, permisos, paginación, helpers
   database/       configuración de TypeORM y migraciones
@@ -183,10 +183,11 @@ Content-Type: application/json
 
 ### Claude (servidor MCP)
 
-El backend publica un servidor MCP en `/mcp` para preguntarle a Claude por los datos del CRM. Es **solo de consulta**.
+El backend publica un servidor MCP en `/mcp` para usar el CRM desde Claude. Cada persona elige al conectarlo si solo consulta o también crea y edita; nunca puede eliminar.
 
 - Cada persona lo conecta desde el menú del avatar → **Conectar con Claude**, con su propio usuario: Claude ve lo mismo que ella. En Claude Code: `claude mcp add --transport http crm https://<tu-backend>/mcp` y luego `/mcp`.
-- `src/mcp/` tiene las herramientas. Cada una llama al servicio del módulo y declara su permiso con `@RequirePermission`, igual que los controladores.
+- `src/mcp/` tiene las herramientas. Cada una llama al servicio del módulo y declara su permiso con `@RequirePermission`, igual que los controladores. Las de crear y editar (`write.tools.ts`: tareas, notas, llamadas, reuniones y candidatos) llevan además el permiso `crm:write` y no aparecen si la persona autorizó solo consultar.
+- Lo que Claude cambia queda a nombre de la persona, con la marca "desde Claude" en el historial (`field_history.via`) y en la actividad (`activities.created_via`).
 - `src/oauth/` autoriza las aplicaciones (OAuth 2.1 con PKCE). Solo acepta volver a Claude o al propio computador (`redirect-uri.ts`). Sus tokens solo sirven en `/mcp`, duran una hora y se renuevan solos; sin uso vencen a los 60 días.
 - Variables: `PUBLIC_URL` (dirección pública del backend) y `APP_URL` (la del front).
 
@@ -205,4 +206,4 @@ Variable: `VITE_API_URL=https://<tu-backend>.up.railway.app`. El archivo `public
 3. ✅ Productos, oportunidades (kanban, tipo Nueva venta / Renovación), cotizaciones con PDF, listas de precios.
 4. Renovaciones automáticas desde el SaaS, webhooks.
 5. ✅ Casos (servicio al cliente). Pendiente: informes personalizados, dashboards.
-6. ✅ Servidor MCP de consulta para Claude. Pendiente: crear y editar desde Claude.
+6. ✅ Servidor MCP para Claude: consultar, crear y editar tareas, actividades y candidatos.

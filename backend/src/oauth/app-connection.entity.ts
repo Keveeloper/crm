@@ -41,6 +41,10 @@ export class AppConnection {
   @Column({ length: 64 })
   codeChallenge: string;
 
+  /** El usuario también autorizó crear y editar, no solo consultar. */
+  @Column({ default: false })
+  canWrite: boolean;
+
   /** Null cuando ya se canjeó: el código sirve una sola vez. */
   @Column({ type: 'varchar', length: 64, nullable: true })
   codeHash: string | null;

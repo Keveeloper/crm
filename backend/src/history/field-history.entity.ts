@@ -46,6 +46,10 @@ export class FieldHistory {
   @JoinColumn({ name: 'changed_by_id' })
   changedBy?: Relation<User> | null;
 
+  /** Aplicación conectada que hizo el cambio por el usuario (ej. "Claude"). Null: el propio usuario. */
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  via: string | null;
+
   @CreateDateColumn({ type: 'timestamptz' })
   changedAt: Date;
 }

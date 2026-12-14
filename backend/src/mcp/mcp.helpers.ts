@@ -7,6 +7,18 @@ export const READ_ONLY: ToolOptions['annotations'] = {
   openWorldHint: false,
 };
 
+export const CREATES: ToolOptions['annotations'] = {
+  readOnlyHint: false,
+  destructiveHint: false,
+  openWorldHint: false,
+};
+/** Reemplaza datos: las aplicaciones suelen pedir confirmación. */
+export const EDITS: ToolOptions['annotations'] = {
+  ...CREATES,
+  destructiveHint: true,
+  idempotentHint: true,
+};
+
 export const LIMIT = 25;
 
 export const page = z

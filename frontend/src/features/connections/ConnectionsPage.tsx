@@ -24,7 +24,7 @@ export function ConnectionsPage() {
     <>
       <PageHeader kicker="Mi cuenta" title="Conectar con Claude" />
       <p className="max-w-3xl text-muted-foreground">
-        Pregúntale a Claude por tus cuentas, oportunidades o tareas. Verá solo lo que tu usuario puede ver y no podrá cambiar nada.
+        Pregúntale a Claude por tus cuentas, oportunidades o tareas. Verá solo lo que tu usuario puede ver. Tú eliges si también puede crear y editar; nunca puede eliminar.
       </p>
       {query.isError && <p className="text-destructive">{errorMessage(query.error)}</p>}
       {query.data && (
@@ -34,7 +34,7 @@ export function ConnectionsPage() {
               <ol className="list-decimal space-y-1.5 pl-5">
                 <li>En Claude, abre la configuración de conectores y agrega un conector personalizado.</li>
                 <li>Pega esta dirección y continúa.</li>
-                <li>Inicia sesión aquí y pulsa Autorizar.</li>
+                <li>Inicia sesión aquí, elige qué puede hacer y pulsa Autorizar. Para cambiarlo después, desconecta y vuelve a conectar.</li>
               </ol>
               <div className="flex items-center gap-2 rounded-[10px] border border-input bg-[#FAFBFC] p-3">
                 <code className="min-w-0 flex-1 text-[13px] break-all select-all">{query.data.url}</code>
@@ -52,7 +52,7 @@ export function ConnectionsPage() {
                   <div className="min-w-0">
                     <div className="font-semibold break-words">{c.name}</div>
                     <div className="text-[13px] text-muted-foreground">
-                      Conectada el {fmtDateTime(c.createdAt)} · {c.lastUsedAt ? `último uso ${fmtDateTime(c.lastUsedAt)}` : 'sin usar'}
+                      {c.canWrite ? 'Consulta, crea y edita' : 'Solo consulta'} · conectada el {fmtDateTime(c.createdAt)} · {c.lastUsedAt ? `último uso ${fmtDateTime(c.lastUsedAt)}` : 'sin usar'}
                     </div>
                   </div>
                   <Button variant="ghost" size="sm" className="ml-auto text-destructive" onClick={() => setRemoving(c)}>
