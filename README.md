@@ -180,7 +180,7 @@ Content-Type: application/json
 ## Despliegue
 
 **Railway (backend + Postgres):** servicio con *Root Directory* `backend/` (usa el `Dockerfile`), más un Postgres.
-Variables: `DATABASE_URL`, `DATABASE_SSL=true` (si aplica), `JWT_SECRET`, `CORS_ORIGIN=https://<tu-front>.pages.dev`, `ALLOW_SIGNUP=false`.
+Variables: `DATABASE_URL` (por la red privada, sin SSL), `JWT_SECRET`, `CORS_ORIGIN=https://<tu-front>.pages.dev`, `ALLOW_SIGNUP=false`.
 
 **Cloudflare Pages (frontend):** *Root directory* `frontend/`, build `npm run build`, salida `dist`.
 Variable: `VITE_API_URL=https://<tu-backend>.up.railway.app`. El archivo `public/_redirects` ya maneja las rutas del SPA.
