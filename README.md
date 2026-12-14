@@ -49,6 +49,7 @@ src/
   activities/     tareas, llamadas, reuniones y notas de cualquier registro
   tasks/          lista general de tareas (son las actividades de tipo `task`)
   calendar/       calendario: eventos (actividades de tipo `meeting`) y con quién se comparte
+  calls/ notes/   listas generales de llamadas y notas (actividades de tipo `call` y `note`)
   documents/      enlaces de Drive + checklist de documentos obligatorios
   products/       catálogo: precio sin IVA, IVA y tipo de cobro
   pricebooks/     listas de precios: precios especiales por producto
@@ -171,6 +172,12 @@ Content-Type: application/json
 - Son las mismas tareas del panel "Actividad" de cada registro: lo que cambia en un lado se ve en el otro.
 - Cada quien ve las tareas generales, las de los registros que puede ver y las que tiene asignadas. Para editarlas necesita, además del permiso **Tareas**, poder editar el registro relacionado o tenerla asignada.
 - Las API Keys nuevas ya traen el permiso **Tareas**; a las creadas antes hay que dárselo.
+
+### Llamadas y notas
+
+- `GET /api/v1/calls` y `GET /api/v1/notes` las listan todas, de la más reciente a la más antigua. Filtros: `relatedType`, `mine` y `search` (asunto, texto y nombre del registro relacionado).
+- `POST` solo exige `subject`. El registro relacionado es opcional y va como en las tareas. En una llamada, `dueAt` es cuándo fue y `assignedToId`, quién la hizo.
+- Son las mismas del panel "Actividad" y siguen las mismas reglas de acceso que las tareas. Cada módulo tiene su permiso; a las API Keys creadas antes hay que dárselo.
 
 ### Calendario
 

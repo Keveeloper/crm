@@ -45,7 +45,7 @@ export function AppLayout() {
             <CompanyLogo />
           </NavLink>
 
-          <nav className="ml-3 hidden min-w-0 flex-1 items-center gap-0.5 overflow-x-auto xl:flex">
+          <nav className="ml-3 hidden min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] xl:flex">
             {items.map((item) => (
               <NavLink
                 key={item.to}
@@ -53,7 +53,7 @@ export function AppLayout() {
                 end={item.to === '/'}
                 className={({ isActive }) =>
                   cn(
-                    'h-9 rounded-lg px-3 text-sm leading-9 whitespace-nowrap transition-colors hover:bg-white/12',
+                    'h-9 rounded-lg px-1.5 text-sm leading-9 whitespace-nowrap min-[1440px]:px-3 transition-colors hover:bg-white/12',
                     isActive ? 'bg-white/18 font-semibold text-white' : 'text-white/85',
                   )
                 }

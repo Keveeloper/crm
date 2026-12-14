@@ -15,6 +15,9 @@ import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { HistoryPage } from '@/features/history/HistoryPage'
 import { LeadDetailPage } from '@/features/leads/LeadDetailPage'
 import { LeadsPage } from '@/features/leads/LeadsPage'
+import { LogDetailPage } from '@/features/logs/LogDetailPage'
+import { LogsPage } from '@/features/logs/LogsPage'
+import { CALLS, NOTES } from '@/features/logs/config'
 import { OpportunitiesPage } from '@/features/opportunities/OpportunitiesPage'
 import { OpportunityDetailPage } from '@/features/opportunities/OpportunityDetailPage'
 import { CompanyPage } from '@/features/organization/CompanyPage'
@@ -39,6 +42,8 @@ import type { AppModuleKey } from '@/types/api'
 const WITH_HISTORY: AppModuleKey[] = [
   'tasks',
   'calendar',
+  'calls',
+  'notes',
   'leads',
   'accounts',
   'contacts',
@@ -72,6 +77,10 @@ export const router = createBrowserRouter([
           { path: 'tasks/:id', element: <Guard module="tasks"><TaskDetailPage /></Guard> },
           { path: 'calendar', element: <Guard module="calendar"><LazyCalendarPage /></Guard> },
           { path: 'calendar/:id', element: <Guard module="calendar"><EventDetailPage /></Guard> },
+          { path: 'calls', element: <Guard module="calls"><LogsPage key="calls" config={CALLS} /></Guard> },
+          { path: 'calls/:id', element: <Guard module="calls"><LogDetailPage key="calls" config={CALLS} /></Guard> },
+          { path: 'notes', element: <Guard module="notes"><LogsPage key="notes" config={NOTES} /></Guard> },
+          { path: 'notes/:id', element: <Guard module="notes"><LogDetailPage key="notes" config={NOTES} /></Guard> },
           { path: 'leads', element: <Guard module="leads"><LeadsPage /></Guard> },
           { path: 'leads/:id', element: <Guard module="leads"><LeadDetailPage /></Guard> },
           { path: 'accounts', element: <Guard module="accounts"><AccountsPage /></Guard> },

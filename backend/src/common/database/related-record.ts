@@ -28,6 +28,20 @@ const ENTITY_BY_TYPE = {
   cases: SupportCase,
 };
 
+/** Condición SQL: el registro relacionado de la actividad `a` se llama parecido a `:s`. */
+export const RELATED_NAME_MATCHES = Object.entries({
+  leads: 'r.name ILIKE :s OR r.company ILIKE :s',
+  accounts: 'r.name ILIKE :s',
+  contacts: 'r.name ILIKE :s',
+  opportunities: 'r.name ILIKE :s',
+  cases: 'r.number ILIKE :s OR r.subject ILIKE :s',
+} satisfies Record<RelatedType, string>)
+  .map(
+    ([table, match]) =>
+      `EXISTS (SELECT 1 FROM ${table} r WHERE r.id = a.relatedId AND (${match}))`,
+  )
+  .join(' OR ');
+
 /** 404 si el registro no existe en la organización. */
 export async function assertRelatedExists(
   manager: EntityManager,

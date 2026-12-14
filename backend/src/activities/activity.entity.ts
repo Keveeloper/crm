@@ -20,7 +20,7 @@ export const TASK_PRIORITIES = ['low', 'medium', 'high'] as const;
 export type TaskPriority = (typeof TASK_PRIORITIES)[number];
 
 /**
- * Actividad ligada a un registro (candidato, cuenta, caso…):
+ * Actividad, normalmente ligada a un registro (candidato, cuenta, caso…):
  * - task: tarea con fecha límite, estado y prioridad; puede no tener registro relacionado
  * - call: llamada registrada
  * - meeting: evento del calendario (reunión, demo) con inicio y fin; tampoco exige registro
@@ -66,7 +66,7 @@ export class Activity extends AuditedEntity {
   @Column({ type: 'uuid', nullable: true })
   relatedId: string | null;
 
-  /** Aplicación conectada que la creó por el usuario (ej. "Claude"): las notas y llamadas no tienen historial. */
+  /** Aplicación conectada que la creó por el usuario (ej. "Claude"). */
   @Column({ type: 'varchar', length: 100, nullable: true })
   createdVia: string | null;
 

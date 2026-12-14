@@ -4,6 +4,8 @@ export const APP_MODULES = [
   'dashboard',
   'tasks',
   'calendar',
+  'calls',
+  'notes',
   'leads',
   'accounts',
   'contacts',

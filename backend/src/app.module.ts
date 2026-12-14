@@ -11,6 +11,8 @@ import { AuthModule } from './auth/auth.module.js';
 import './auth/auth.types.js';
 import { PermissionPolicy } from './common/permissions/permission.policy.js';
 import { CalendarModule } from './calendar/calendar.module.js';
+import { CallsModule } from './calls/calls.module.js';
+import { NotesModule } from './notes/notes.module.js';
 import { CasesModule } from './cases/cases.module.js';
 import { typeOrmOptions } from './database/typeorm.config.js';
 import { ContactsModule } from './contacts/contacts.module.js';
@@ -70,6 +72,8 @@ import { UsersModule } from './users/users.module.js';
     ActivitiesModule,
     TasksModule,
     CalendarModule,
+    CallsModule,
+    NotesModule,
     DocumentsModule,
     // Fase 3: oportunidades y cotizaciones
     ProductsModule,
