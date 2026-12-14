@@ -112,6 +112,12 @@ export class ListOpportunitiesQueryDto extends PaginationQueryDto {
   @IsString()
   ownerId?: string;
 
+  /** Id exacto en el sistema externo. */
+  @IsOptional()
+  @IsString()
+  @Length(1, 100)
+  externalId?: string;
+
   /** Cierre estimado desde / hasta, incluidos (AAAA-MM-DD). */
   @IsOptional()
   @IsDateOnly()

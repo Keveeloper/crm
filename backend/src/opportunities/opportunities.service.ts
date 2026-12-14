@@ -36,7 +36,6 @@ import { OpportunityItem } from './opportunity-item.entity.js';
 import {
   OPPORTUNITY_STAGES,
   Opportunity,
-  type OpportunityType,
   STAGE_PROBABILITY,
   isClosedStage,
 } from './opportunity.entity.js';
@@ -161,7 +160,8 @@ export class OpportunitiesService {
       me.organizationId,
     );
     await assertActiveUser(manager, dto.ownerId, me.organizationId);
-    if (dto.stage === 'won') await this.assertCanWin(dto.type);
+    // Recién creada no tiene cotizaciones: no puede nacer ganada.
+    if (dto.stage === 'won') await this.assertCanWin();
     const opportunity = await this.insert(manager, {
       ...dto,
       ownerId:
@@ -203,7 +203,7 @@ export class OpportunitiesService {
         'El valor lo define la cotización sincronizada',
       );
     if (dto.stage === 'won' && before.stage !== 'won')
-      await this.assertCanWin(dto.type ?? before.type, id);
+      await this.assertCanWin(id);
 
     const changes = { ...dto, ...this.stageChanges(dto, before) };
     try {
@@ -384,18 +384,13 @@ export class OpportunitiesService {
     );
   }
 
-  /**
-   * 409 si no tiene una cotización aceptada. Las renovaciones que registra una integración
-   * no la necesitan: el SaaS las crea cuando ya están pagadas.
-   */
-  private async assertCanWin(type?: OpportunityType, id?: string) {
-    const me = this.auth.requireUser();
-    if (me.type === 'integration' && type === 'renewal') return;
+  /** 409 si no tiene una cotización aceptada: aplica a toda venta, también a las renovaciones. */
+  private async assertCanWin(id?: string) {
     const hasAcceptedQuote =
       !!id &&
       (await this.repo.manager.existsBy(Quote, {
         opportunityId: id,
-        organizationId: me.organizationId,
+        organizationId: this.auth.requireUser().organizationId,
         status: 'accepted',
       }));
     if (!hasAcceptedQuote)
@@ -432,6 +427,7 @@ export class OpportunitiesService {
     type,
     accountId,
     ownerId,
+    externalId,
     closeFrom,
     closeTo,
   }: ListOpportunitiesQueryDto): SelectQueryBuilder<Opportunity> {
@@ -444,6 +440,8 @@ export class OpportunitiesService {
       qb.andWhere('opportunity.ownerId = :ownerId', {
         ownerId: ownerId === 'me' ? this.auth.requireUser().id : ownerId,
       });
+    if (externalId)
+      qb.andWhere('opportunity.externalId = :externalId', { externalId });
     if (closeFrom)
       qb.andWhere('opportunity.closeDate >= :closeFrom', { closeFrom });
     if (closeTo) qb.andWhere('opportunity.closeDate <= :closeTo', { closeTo });
