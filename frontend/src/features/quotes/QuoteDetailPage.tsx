@@ -42,7 +42,7 @@ export function QuoteDetailPage() {
   const blocked = dirty || !q.items?.length
   const setStatus = (next: QuoteStatus) => {
     if (blocked && next !== 'draft') {
-      toast.info(dirty ? 'Guarda la cotización antes de cambiar su estado' : 'Agrega al menos un producto y guarda la cotización')
+      toast.info(dirty ? 'Guarda la vigencia y condiciones antes de cambiar el estado' : 'Agrega al menos un producto')
       return
     }
     status.mutate(next, {
