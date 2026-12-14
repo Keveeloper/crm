@@ -22,6 +22,8 @@ async function bootstrap() {
     origin: (process.env.CORS_ORIGIN ?? 'http://localhost:5173')
       .split(',')
       .map((o) => o.trim()),
+    // El navegador recuerda el permiso 2 horas (lo máximo en Chrome) y no repite la consulta previa.
+    maxAge: 7200,
   });
   app.useGlobalPipes(
     new ValidationPipe({
