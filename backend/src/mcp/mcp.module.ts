@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { Public } from '@nestjs/authentication';
 import { McpModule } from '@nestjs/mcp';
+import { ApiExcludeController } from '@nestjs/swagger';
 import { AccountsModule } from '../accounts/accounts.module.js';
 import { ActivitiesModule } from '../activities/activities.module.js';
 import { CalendarModule } from '../calendar/calendar.module.js';
@@ -43,7 +44,7 @@ import { WorkTools } from './work.tools.js';
         },
       }),
       // La autenticación de esta ruta la hace `auth`, con los tokens de OAuthService.
-      decorators: [Public()],
+      decorators: [Public(), ApiExcludeController()],
     }),
     OrganizationsModule,
     AccountsModule,

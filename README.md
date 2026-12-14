@@ -75,6 +75,8 @@ npm run migration:run                                                    # (tamb
 
 ## Integraciones (SaaS logístico)
 
+La guía para desarrolladores y todos los endpoints están en `/api/docs` (menú del avatar → **Documentación de la API**); el texto se edita en `backend/src/docs.ts`.
+
 1. En el CRM: menú del avatar → **API Keys** → *Nueva API Key*. Copia la llave (solo se muestra una vez).
 2. Desde el SaaS: `Authorization: Bearer crm_<id>_<secreto>` en cada petición a `/api/v1/...`.
 3. Todo lo que cree la integración queda a nombre de su usuario de integración en el historial.

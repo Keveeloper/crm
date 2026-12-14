@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Building2, KeyRound, LayoutTemplate, LogOut, Menu, Sparkles, Users } from 'lucide-react'
+import { BookOpen, Building2, KeyRound, LayoutTemplate, LogOut, Menu, Sparkles, Users } from 'lucide-react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import {
@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { CompanyLogo } from '@/features/organization/CompanyLogo'
+import { API_URL } from '@/lib/api'
 import { ROLE_LABELS, initials } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth.store'
@@ -111,6 +112,11 @@ export function AppLayout() {
               )}
               <DropdownMenuItem className="gap-2.5 px-4 py-3" onClick={() => navigate('/connections')}>
                 <Sparkles className="size-4" /> Conectar con Claude
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild className="gap-2.5 px-4 py-3">
+                <a href={`${API_URL}/api/docs`} target="_blank" rel="noreferrer">
+                  <BookOpen className="size-4" /> Documentación de la API
+                </a>
               </DropdownMenuItem>
               <DropdownMenuSeparator className="m-0" />
               <DropdownMenuItem variant="destructive" className="gap-2.5 px-4 py-3" onClick={signOut}>

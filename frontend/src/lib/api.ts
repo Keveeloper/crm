@@ -1,9 +1,12 @@
 import axios, { AxiosError } from 'axios'
 import { useAuthStore } from '@/stores/auth.store'
 
-/** Cliente HTTP del CRM. La URL viene de VITE_API_URL (ver .env.example). */
+/** Dirección del backend, de VITE_API_URL (ver .env.example). */
+export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000'
+
+/** Cliente HTTP del CRM. */
 export const api = axios.create({
-  baseURL: `${import.meta.env.VITE_API_URL ?? 'http://localhost:3000'}/api/v1`,
+  baseURL: `${API_URL}/api/v1`,
 })
 
 api.interceptors.request.use((config) => {
