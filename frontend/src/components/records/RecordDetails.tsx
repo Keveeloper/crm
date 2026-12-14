@@ -86,10 +86,10 @@ export function RecordDetails({ sections, record }: { sections: FieldSection[]; 
               {section.fields.map((field) => (
                 <div
                   key={field.key}
-                  className={`border-b border-[#F0F1F4] pb-2 ${field.wide || field.type === 'textarea' ? 'sm:col-span-2' : ''}`}
+                  className={`border-b border-line pb-2 ${field.wide || field.type === 'textarea' ? 'sm:col-span-2' : ''}`}
                 >
                   <dt className="text-xs font-medium text-muted-foreground">{field.label}</dt>
-                  <dd className="mt-0.5 min-h-5">{fieldValue(field, record) ?? <span className="text-[#9CA3AF]">—</span>}</dd>
+                  <dd className="mt-0.5 min-h-5">{fieldValue(field, record) ?? <span className="text-faint">—</span>}</dd>
                 </div>
               ))}
             </dl>

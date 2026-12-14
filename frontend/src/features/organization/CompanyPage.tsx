@@ -139,7 +139,7 @@ function CompanyForm({ organization }: { organization: Organization }) {
               rows={5}
               maxLength={5000}
               placeholder="Forma de pago, tiempos de entrega, qué incluye y qué no…"
-              className="w-full rounded-[10px] border border-input bg-white px-3.5 py-2.5 text-sm outline-none focus:border-ring focus:ring-3 focus:ring-ring/20"
+              className="w-full rounded-[10px] border border-input bg-field px-3.5 py-2.5 text-sm outline-none focus:border-ring focus:ring-3 focus:ring-ring/20"
               {...form.register('quoteTerms')}
             />
           </FormField>

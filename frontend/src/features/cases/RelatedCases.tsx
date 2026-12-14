@@ -41,7 +41,7 @@ function List({ account, contactId }: Props) {
       {cases.data?.data.length === 0 && <p className="px-5 pb-5 text-muted-foreground">Sin casos.</p>}
       <ul>
         {cases.data?.data.map((c) => (
-          <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[#F0F1F4] px-5 py-3">
+          <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line px-5 py-3">
             <Link to={`/cases/${c.id}`} className="font-semibold text-brand hover:underline">
               {c.number}
             </Link>

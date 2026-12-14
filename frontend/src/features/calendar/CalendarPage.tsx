@@ -111,8 +111,8 @@ export function CalendarPage() {
           </>
         }
       />
-      <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-[0_1px_2px_rgba(16,24,40,.04)]">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-[#F0F1F4] p-4">
+      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgba(16,24,40,.04)]">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-line p-4">
           <FilterChips
             value={scope}
             onChange={(v) => set({ scope: v })}
@@ -213,7 +213,7 @@ function ToggleChip({ on, color, onClick, children }: { on: boolean; color?: str
       aria-pressed={on}
       onClick={onClick}
       className={cn(
-        'inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-white px-3 text-[13px] font-medium text-[#374151] transition-colors hover:bg-muted',
+        'inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-[13px] font-medium text-strong transition-colors hover:bg-muted',
         !on && 'text-muted-foreground line-through opacity-60',
       )}
     >

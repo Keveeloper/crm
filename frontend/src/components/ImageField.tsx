@@ -31,11 +31,11 @@ export function ImageField({
 
   return (
     <div className="flex flex-wrap items-center gap-4">
-      <div className="grid h-24 w-64 max-w-full place-items-center rounded-xl border border-dashed border-border bg-[#FAFBFC] p-3 text-center text-[13px] text-muted-foreground">
+      <div className="grid h-24 w-64 max-w-full place-items-center rounded-xl border border-dashed border-border bg-subtle p-3 text-center text-[13px] text-muted-foreground">
         {value ? <img src={value} alt={`Imagen: ${noun}`} className="max-h-[70px] max-w-full object-contain" /> : fallback}
       </div>
       <div className="flex flex-col items-start gap-2">
-        <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-border bg-white px-4 text-sm font-semibold focus-within:ring-3 focus-within:ring-ring/20 hover:bg-muted">
+        <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-semibold focus-within:ring-3 focus-within:ring-ring/20 hover:bg-muted">
           <ImageUp className="size-4" /> {value ? 'Cambiar' : 'Subir'} {noun}
           <input
             type="file"

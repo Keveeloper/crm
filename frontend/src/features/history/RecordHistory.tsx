@@ -38,7 +38,7 @@ export function RecordHistory({ entityType, recordId }: { entityType: AppModuleK
       {total > LATEST && (
         <Link
           to={`/${entityType}/${recordId}/history`}
-          className="block border-t border-[#F0F1F4] px-5 py-3 text-center text-[13px] font-semibold text-brand hover:underline"
+          className="block border-t border-line px-5 py-3 text-center text-[13px] font-semibold text-brand hover:underline"
         >
           Ver todos ({total})
         </Link>
@@ -56,13 +56,13 @@ export function AuditInfo({
   return (
     <div className="grid grid-cols-1 gap-3 px-5 pb-5 text-[13px] sm:grid-cols-2">
       <div>
-        <div className="font-semibold text-[#374151]">Creado por</div>
+        <div className="font-semibold text-strong">Creado por</div>
         <div className="text-muted-foreground">
           {record.createdBy?.name ?? 'Sistema'} · {fmtDateTime(record.createdAt)}
         </div>
       </div>
       <div>
-        <div className="font-semibold text-[#374151]">Última modificación</div>
+        <div className="font-semibold text-strong">Última modificación</div>
         <div className="text-muted-foreground">
           {record.updatedBy?.name ?? 'Sistema'} · {fmtDateTime(record.updatedAt)}
         </div>

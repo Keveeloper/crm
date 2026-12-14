@@ -20,7 +20,7 @@ export function HistoryRows({ entityType, entries }: { entityType: string; entri
   return (
     <ul>
       {entries.map((h) => (
-        <li key={h.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-t border-[#F0F1F4] px-5 py-3">
+        <li key={h.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-t border-line px-5 py-3">
           <span className="min-w-0 break-words">
             {h.field === 'created' ? (
               <b>Registro creado</b>

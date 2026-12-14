@@ -45,7 +45,7 @@ export function ActivitiesPanel({
           const href = canView[a.type] ? `/${ACTIVITY_MODULES[a.type]}/${a.id}` : null
           const subjectClass = cn('font-semibold', a.type === 'task' && a.completedAt && 'text-muted-foreground line-through')
           return (
-            <li key={a.id} className="group flex gap-3 border-t border-[#F0F1F4] px-5 py-3">
+            <li key={a.id} className="group flex gap-3 border-t border-line px-5 py-3">
               {a.type === 'task' ? (
                 <TaskCheck task={a} disabled={!canEdit} />
               ) : (
@@ -62,7 +62,7 @@ export function ActivitiesPanel({
                   )}
                   <span className="text-xs text-muted-foreground">{ACTIVITY_TYPE_LABELS[a.type]}</span>
                 </div>
-                {a.description && <p className="mt-0.5 text-[13px] whitespace-pre-wrap text-[#374151]">{a.description}</p>}
+                {a.description && <p className="mt-0.5 text-[13px] whitespace-pre-wrap text-strong">{a.description}</p>}
                 <div className={cn('mt-0.5 text-xs text-muted-foreground', overdue && 'font-semibold text-destructive')}>
                   {a.dueAt && (
                     <>
@@ -140,7 +140,7 @@ function NewActivityForm({ relatedType, relatedId }: { relatedType: RelatedType;
               onClick={() => setType(t)}
               className={cn(
                 'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium',
-                type === t ? 'border-brand bg-brand-soft text-brand-dark' : 'border-border bg-white text-[#374151]',
+                type === t ? 'border-brand bg-brand-soft text-brand-dark' : 'border-border bg-card text-strong',
               )}
             >
               <Icon className="size-3.5" /> {ACTIVITY_TYPE_LABELS[t]}
@@ -158,15 +158,15 @@ function NewActivityForm({ relatedType, relatedId }: { relatedType: RelatedType;
         placeholder="Descripción (opcional)"
         value={description}
         onChange={(e) => setDescription(e.target.value)}
-        className="w-full rounded-[10px] border border-input bg-white px-3.5 py-2.5 text-sm outline-none focus:border-ring focus:ring-3 focus:ring-ring/20"
+        className="w-full rounded-[10px] border border-input bg-field px-3.5 py-2.5 text-sm outline-none focus:border-ring focus:ring-3 focus:ring-ring/20"
       />
       {(type === 'task' || type === 'meeting') && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="flex flex-col gap-1 text-[13px] font-semibold text-[#374151]">
+          <label className="flex flex-col gap-1 text-[13px] font-semibold text-strong">
             {type === 'task' ? 'Fecha límite' : 'Fecha y hora'}
             <Input type="datetime-local" required={type === 'meeting'} value={dueAt} onChange={(e) => setDueAt(e.target.value)} />
           </label>
-          <label className="flex flex-col gap-1 text-[13px] font-semibold text-[#374151]">
+          <label className="flex flex-col gap-1 text-[13px] font-semibold text-strong">
             Asignada a
             <UserPicker value={assignedToId} onChange={setAssignedToId} />
           </label>

@@ -39,16 +39,16 @@ function BoardSkeleton() {
   return (
     <div role="status" aria-label="Cargando" className="grid auto-cols-[minmax(250px,1fr)] grid-flow-col gap-3 overflow-x-auto pb-2">
       {(Object.keys(STAGE_LABELS) as OpportunityStage[]).map((stage, i) => (
-        <div key={stage} className="flex min-h-[320px] flex-col gap-2.5 rounded-2xl border border-border bg-[#E9EEF4] p-2.5">
+        <div key={stage} className="flex min-h-[320px] flex-col gap-2.5 rounded-2xl border border-border bg-well p-2.5">
           <div className="flex flex-col gap-1.5 px-1.5 pt-1">
             <div className="flex items-center gap-2">
               <span className={cn('size-2.5 rounded-full', COLUMN_COLORS[stage])} />
               <h2 className="font-bold">{STAGE_LABELS[stage]}</h2>
             </div>
-            <Skeleton className="h-4 w-24 bg-[#D0D5DD]" />
+            <Skeleton className="h-4 w-24 bg-[#D0D5DD] dark:bg-skeleton" />
           </div>
           {Array.from({ length: 3 - (i % 3) }, (_, card) => (
-            <div key={card} className="flex flex-col gap-2.5 rounded-xl border border-border bg-white p-3">
+            <div key={card} className="flex flex-col gap-2.5 rounded-xl border border-border bg-card p-3">
               <Skeleton className="h-4 w-4/5" />
               <Skeleton className="h-3.5 w-1/2" />
               <Skeleton className="h-4 w-1/3" />
@@ -128,7 +128,7 @@ export function OpportunityBoard({ params, canEdit }: { params: ListParams; canE
               drop(column.stage)
             }}
             className={cn(
-              'flex min-h-[320px] flex-col gap-2.5 rounded-2xl border border-border bg-[#E9EEF4] p-2.5 transition-colors',
+              'flex min-h-[320px] flex-col gap-2.5 rounded-2xl border border-border bg-well p-2.5 transition-colors',
               over === column.stage && dragging?.stage !== column.stage && 'border-brand bg-brand-soft',
             )}
           >
@@ -138,7 +138,7 @@ export function OpportunityBoard({ params, canEdit }: { params: ListParams; canE
                 <h2 className="font-bold">{STAGE_LABELS[column.stage]}</h2>
                 <span className="ml-auto text-[13px] text-muted-foreground">{column.count}</span>
               </div>
-              <div className="text-[13px] font-semibold text-[#374151]">{fmtMoney(column.amount)}</div>
+              <div className="text-[13px] font-semibold text-strong">{fmtMoney(column.amount)}</div>
               {(column.stage === 'won' || column.stage === 'lost') && (
                 <div className="text-xs text-muted-foreground">Últimos 30 días</div>
               )}
@@ -157,7 +157,7 @@ export function OpportunityBoard({ params, canEdit }: { params: ListParams; canE
                   setOver(null)
                 }}
                 className={cn(
-                  'flex flex-col gap-1.5 rounded-xl border border-border bg-white p-3 shadow-[0_1px_2px_rgba(16,24,40,.06)] hover:border-brand',
+                  'flex flex-col gap-1.5 rounded-xl border border-border bg-card p-3 shadow-[0_1px_2px_rgba(16,24,40,.06)] hover:border-brand',
                   canEdit && 'cursor-grab active:cursor-grabbing',
                   dragging?.id === card.id && 'opacity-40',
                 )}

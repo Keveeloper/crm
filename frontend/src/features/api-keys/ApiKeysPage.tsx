@@ -47,13 +47,13 @@ export function ApiKeysPage() {
       />
       <p className="max-w-3xl text-muted-foreground">
         Cada llave actúa como un <b>usuario de integración</b>: lo que cree o modifique queda en el historial a su nombre.
-        Envíala en el header <code className="rounded bg-white px-1">Authorization: Bearer crm_…</code>.
+        Envíala en el header <code className="rounded bg-card px-1">Authorization: Bearer crm_…</code>.
       </p>
 
-      <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-[0_1px_2px_rgba(16,24,40,.04)]">
+      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgba(16,24,40,.04)]">
         <Table>
           <TableHeader>
-            <TableRow className="bg-[#FAFBFC]">
+            <TableRow className="bg-subtle">
               <TableHead className="px-5">Nombre</TableHead>
               <TableHead>Prefijo</TableHead>
               <TableHead>Estado</TableHead>
@@ -158,7 +158,7 @@ function CreateKeyDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
                 Cópiala ahora y guárdala en un lugar seguro. <b>No se volverá a mostrar.</b>
               </DialogDescription>
             </DialogHeader>
-            <div className="flex items-center gap-2 rounded-[10px] border border-input bg-[#FAFBFC] p-3">
+            <div className="flex items-center gap-2 rounded-[10px] border border-input bg-subtle p-3">
               <code className="min-w-0 flex-1 text-[13px] break-all">{createdKey}</code>
               <Button
                 variant="outline"

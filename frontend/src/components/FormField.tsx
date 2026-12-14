@@ -18,7 +18,7 @@ export function FormField({
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-baseline justify-between gap-2">
-        <Label htmlFor={htmlFor} className="text-[13px] font-semibold text-[#374151]">
+        <Label htmlFor={htmlFor} className="text-[13px] font-semibold text-strong">
           {label}
         </Label>
         {action}
@@ -31,5 +31,5 @@ export function FormField({
 
 export function FormError({ message }: { message?: string | null }) {
   if (!message) return null
-  return <div className="rounded-[10px] bg-[#FEF3F2] px-3 py-2.5 text-[13px] text-destructive">{message}</div>
+  return <div className="rounded-[10px] bg-[#FEF3F2] dark:bg-destructive/15 px-3 py-2.5 text-[13px] text-destructive">{message}</div>
 }

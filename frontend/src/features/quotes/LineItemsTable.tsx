@@ -22,7 +22,7 @@ export function LineItemsTable({
   return (
     <Table>
       <TableHeader>
-        <TableRow className="bg-[#FAFBFC]">
+        <TableRow className="bg-subtle">
           <TableHead className="px-5">Producto</TableHead>
           <TableHead className="hidden text-right sm:table-cell">Cant.</TableHead>
           <TableHead className="hidden text-right sm:table-cell">Precio</TableHead>

@@ -46,7 +46,7 @@ export function ConnectionsPage() {
                 ¿Es una automatización sin pantalla para iniciar sesión? Usa la misma dirección con una API Key en el encabezado{' '}
                 <code className="text-[13px] break-all">Authorization: Bearer crm_…</code>. Un administrador la crea en API Keys y define sus permisos.
               </p>
-              <div className="flex items-center gap-2 rounded-[10px] border border-input bg-[#FAFBFC] p-3">
+              <div className="flex items-center gap-2 rounded-[10px] border border-input bg-subtle p-3">
                 <code className="min-w-0 flex-1 text-[13px] break-all select-all">{query.data.url}</code>
                 <Button variant="outline" size="sm" onClick={() => copy(query.data.url)}>
                   <Copy /> Copiar
@@ -58,7 +58,7 @@ export function ConnectionsPage() {
             {query.data.connections.length === 0 && <p className="px-5 pb-5 text-muted-foreground">Todavía no has conectado ninguna aplicación.</p>}
             <ul>
               {query.data.connections.map((c) => (
-                <li key={c.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#F0F1F4] px-5 py-3.5">
+                <li key={c.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-5 py-3.5">
                   <div className="min-w-0">
                     <div className="font-semibold break-words">{c.name}</div>
                     <div className="text-[13px] text-muted-foreground">

@@ -90,7 +90,7 @@ export function LeadDetailPage() {
       </div>
 
       {l.status === 'unqualified' ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-white px-5 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-5 py-3">
           <span>
             Marcado como <b>No calificado</b>.
           </span>
@@ -118,7 +118,7 @@ export function LeadDetailPage() {
       )}
 
       {converted && (
-        <div className="rounded-2xl border border-[#BFE5CD] bg-success-soft px-5 py-3 text-[14px]">
+        <div className="rounded-2xl border border-[#BFE5CD] dark:border-success/40 bg-success-soft px-5 py-3 text-[14px]">
           Convertido el {fmtDateTime(l.convertedAt)}
           {l.convertedAccount && (
             <>

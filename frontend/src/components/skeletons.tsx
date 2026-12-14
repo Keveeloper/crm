@@ -35,7 +35,7 @@ export function ListSkeleton({ rows = 3 }: { rows?: number }) {
     <div>
       <Loading />
       {times(rows).map((row) => (
-        <div key={row} className="flex items-center gap-3 border-t border-[#F0F1F4] px-5 py-3.5">
+        <div key={row} className="flex items-center gap-3 border-t border-line px-5 py-3.5">
           <Skeleton className={cn('h-4', widthOf(row))} />
           <Skeleton className="ml-auto h-4 w-16" />
         </div>
@@ -74,7 +74,7 @@ export function DetailSkeleton() {
         </Section>
         <div className="hidden flex-col gap-5 lg:flex">
           {times(2).map((i) => (
-            <div key={i} className="overflow-hidden rounded-2xl border border-border bg-white">
+            <div key={i} className="overflow-hidden rounded-2xl border border-border bg-card">
               <Skeleton className="m-5 h-5 w-32" />
               <ListSkeleton />
             </div>
@@ -93,7 +93,7 @@ export function PageSkeleton() {
         <Skeleton className="h-3.5 w-24" />
         <Skeleton className="h-8 w-48" />
       </div>
-      <div className="overflow-hidden rounded-2xl border border-border bg-white">
+      <div className="overflow-hidden rounded-2xl border border-border bg-card">
         <div className="p-4">
           <Skeleton className="h-9 w-full max-w-sm" />
         </div>
@@ -107,7 +107,7 @@ export function PageSkeleton() {
 export function AppSkeleton() {
   return (
     <div className="min-h-screen">
-      <div className="flex h-16 items-center gap-5 bg-brand px-[clamp(16px,3vw,32px)]">
+      <div className="flex h-16 items-center gap-5 bg-header px-[clamp(16px,3vw,32px)]">
         <Skeleton className="h-8 w-28 bg-white/20" />
         <div className="ml-3 hidden gap-5 xl:flex">
           {times(8).map((i) => (

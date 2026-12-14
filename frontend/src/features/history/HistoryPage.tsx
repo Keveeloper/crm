@@ -71,7 +71,7 @@ export function HistoryPage({ entityType }: { entityType: AppModuleKey }) {
         <ArrowLeft className="size-4" /> {name ?? 'Volver al registro'}
       </Link>
       <PageHeader kicker={[config?.label, name].filter(Boolean).join(' · ')} title="Historial de cambios" />
-      <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-[0_1px_2px_rgba(16,24,40,.04)]">
+      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgba(16,24,40,.04)]">
         <div className="flex flex-wrap items-center gap-3 p-4">
           <div className="relative w-full max-w-sm">
             <Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -98,7 +98,7 @@ export function HistoryPage({ entityType }: { entityType: AppModuleKey }) {
         <div ref={sentinel} />
         {isFetchingNextPage && <ListSkeleton />}
         {isFetchNextPageError && (
-          <p className="border-t border-[#F0F1F4] px-5 py-4 text-center">
+          <p className="border-t border-line px-5 py-4 text-center">
             No se pudieron cargar más cambios.{' '}
             <button type="button" className="font-semibold text-brand hover:underline" onClick={() => void fetchNextPage()}>
               Reintentar
