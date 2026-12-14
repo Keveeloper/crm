@@ -73,7 +73,7 @@ export function DashboardPage() {
         {kpis.map((k) => (
           <div
             key={k.label}
-            className="flex flex-col gap-2 rounded-2xl border border-border bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,.04)]"
+            className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-5 shadow-[0_1px_2px_rgba(16,24,40,.04)]"
           >
             <span className="text-[13px] font-medium text-muted-foreground">{k.label}</span>
             {k.loading ? (
@@ -102,7 +102,7 @@ export function DashboardPage() {
                       <span className="font-medium">{LEAD_STATUS_LABELS[k]}</span>
                       {stats.isLoading ? <Skeleton className="h-4 w-6" /> : <span className="text-muted-foreground">{s[k] ?? 0}</span>}
                     </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-[#F2F4F7]">
+                    <div className="h-2 overflow-hidden rounded-full bg-secondary">
                       <div className={cn('h-full rounded-full', BAR_COLORS[k])} style={{ width: `${((s[k] ?? 0) / max) * 100}%` }} />
                     </div>
                   </Link>
@@ -142,7 +142,7 @@ function MyTasks() {
           const overdue = isOverdue(a)
           const href = a.type === 'task' ? canTasks && `/tasks/${a.id}` : canCalendar && `/calendar/${a.id}`
           return (
-            <li key={a.id} className="flex gap-3 border-t border-[#F0F1F4] px-5 py-3">
+            <li key={a.id} className="flex gap-3 border-t border-line px-5 py-3">
               {a.type === 'task' ? (
                 <TaskCheck task={a} />
               ) : (

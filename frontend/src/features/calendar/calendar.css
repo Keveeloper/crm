@@ -12,3 +12,12 @@
   --fc-classic-now: var(--destructive);
   font-size: 13px;
 }
+
+[data-color-scheme='dark'] .crm-calendar {
+  --fc-classic-faint-foreground: var(--faint);
+  --fc-classic-border: var(--line);
+  --fc-classic-muted: var(--muted);
+  --fc-classic-strong: var(--secondary);
+  --fc-classic-today: #4493f81f;
+  --fc-classic-highlight: #4493f833;
+}

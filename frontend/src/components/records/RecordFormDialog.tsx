@@ -107,14 +107,14 @@ export function RecordFormDialog({
           <textarea
             id={id}
             rows={3}
-            className="w-full rounded-[10px] border border-input bg-white px-3.5 py-2.5 text-sm outline-none focus:border-ring focus:ring-3 focus:ring-ring/20"
+            className="w-full rounded-[10px] border border-input bg-field px-3.5 py-2.5 text-sm outline-none focus:border-ring focus:ring-3 focus:ring-ring/20"
             {...form.register(field.key, rules)}
           />
         )
       case 'checkbox':
         return (
           <label className="flex h-11 items-center gap-2.5">
-            <input type="checkbox" className="size-4 accent-[#1F5C99]" {...form.register(field.key)} />
+            <input type="checkbox" className="size-4 accent-brand" {...form.register(field.key)} />
             <span className="text-sm">{field.placeholder ?? 'Sí'}</span>
           </label>
         )
@@ -284,7 +284,7 @@ export function RecordFormDialog({
           ))}
 
           {duplicates && (
-            <div className="rounded-xl border border-[#F5D9B8] bg-warning-soft p-3 text-[13px]">
+            <div className="rounded-xl border border-[#F5D9B8] dark:border-warning/40 bg-warning-soft p-3 text-[13px]">
               <b className="text-warning">Posibles duplicados</b>
               <ul className="mt-1.5 flex flex-col gap-1">
                 {Object.entries(duplicates).flatMap(([type, items]) =>

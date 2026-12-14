@@ -163,7 +163,7 @@ function CloseCaseDialog({ supportCase, onClose }: { supportCase: SupportCase; o
               maxLength={5000}
               value={resolution}
               onChange={(e) => setResolution(e.target.value)}
-              className="w-full rounded-[10px] border border-input bg-white px-3.5 py-2.5 text-sm outline-none focus:border-ring focus:ring-3 focus:ring-ring/20"
+              className="w-full rounded-[10px] border border-input bg-field px-3.5 py-2.5 text-sm outline-none focus:border-ring focus:ring-3 focus:ring-ring/20"
             />
           </FormField>
         </form>

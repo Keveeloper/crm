@@ -94,7 +94,7 @@ export function OpportunityDetailPage() {
       </div>
 
       {o.stage === 'lost' ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-white px-5 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-5 py-3">
           <span>
             Oportunidad <b>perdida</b>
             {o.lostReason && <>: {o.lostReason}</>}
@@ -235,7 +235,7 @@ function OpportunityQuotes({ opportunityId }: { opportunityId: string }) {
       {quotes.data?.data.length === 0 && <p className="px-5 pb-5 text-muted-foreground">Sin cotizaciones.</p>}
       <ul>
         {quotes.data?.data.map((q) => (
-          <li key={q.id} className="flex flex-wrap items-center gap-3 border-t border-[#F0F1F4] px-5 py-3">
+          <li key={q.id} className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-3">
             <Link to={`/quotes/${q.id}`} className="font-semibold text-brand hover:underline">
               {q.number}
             </Link>

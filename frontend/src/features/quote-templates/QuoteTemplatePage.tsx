@@ -113,7 +113,7 @@ function TemplateEditor({ template }: { template?: QuoteTemplate }) {
                   <input
                     id="tpl-color"
                     type="color"
-                    className="h-11 w-16 cursor-pointer rounded-[10px] border border-input bg-white p-1"
+                    className="h-11 w-16 cursor-pointer rounded-[10px] border border-input bg-field p-1"
                     value={design.color}
                     onChange={(e) => change({ color: e.target.value })}
                   />
@@ -225,7 +225,7 @@ function TemplateEditor({ template }: { template?: QuoteTemplate }) {
             </Section>
           )}
 
-          <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-end gap-3 rounded-2xl border border-border bg-white px-5 py-3 shadow-lg">
+          <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-end gap-3 rounded-2xl border border-border bg-card px-5 py-3 shadow-lg">
             <span className="mr-auto text-[13px] text-muted-foreground">{invalid && 'Faltan el nombre o el título.'}</span>
             <Button disabled={invalid || save.isPending} onClick={submit}>
               {save.isPending ? 'Guardando…' : template ? 'Guardar plantilla' : 'Crear plantilla'}
@@ -286,7 +286,7 @@ function Check({
     <label className="flex min-h-10 cursor-pointer items-center gap-2.5 text-sm">
       <input
         type="checkbox"
-        className="size-4 flex-none accent-[#1F5C99]"
+        className="size-4 flex-none accent-brand"
         checked={checked}
         disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
@@ -313,7 +313,7 @@ function Choices<K extends string>({
   const options = optionsOf(labels)
   return (
     <fieldset>
-      <legend className="text-[13px] font-semibold text-[#374151]">{title}</legend>
+      <legend className="text-[13px] font-semibold text-strong">{title}</legend>
       <p className="mt-0.5 text-xs text-muted-foreground">{note}</p>
       <div className="mt-1.5 grid grid-cols-1 gap-x-4 min-[400px]:grid-cols-2">
         {options.map((o) => (

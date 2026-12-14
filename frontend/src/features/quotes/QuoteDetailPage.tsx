@@ -95,7 +95,7 @@ export function QuoteDetailPage() {
       </div>
 
       {q.status === 'rejected' ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-white px-5 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-5 py-3">
           <span>
             Cotización <b>rechazada</b>.
           </span>

@@ -26,7 +26,7 @@ export function StatusPath<V extends string>({
   const path = (
     <div
       className={cn(
-        'grid min-w-0 flex-1 gap-1.5 rounded-2xl border border-border bg-white p-1.5 shadow-[0_1px_2px_rgba(16,24,40,.04)] md:flex md:gap-0 md:overflow-x-auto',
+        'grid min-w-0 flex-1 gap-1.5 rounded-2xl border border-border bg-card p-1.5 shadow-[0_1px_2px_rgba(16,24,40,.04)] md:flex md:gap-0 md:overflow-x-auto',
         steps.length === 3 ? 'grid-cols-3' : 'grid-cols-2',
       )}
     >
@@ -44,9 +44,9 @@ export function StatusPath<V extends string>({
               steps.length % 2 === 1 && steps.length > 3 && 'last:col-span-2',
               'md:-ml-1 md:min-h-0 md:min-w-[100px] md:flex-1 md:rounded-none md:px-4 md:first:ml-0',
               'md:[clip-path:polygon(0_0,calc(100%-10px)_0,100%_50%,calc(100%-10px)_100%,0_100%,10px_50%)] md:first:rounded-l-xl md:first:[clip-path:polygon(0_0,calc(100%-10px)_0,100%_50%,calc(100%-10px)_100%,0_100%)] md:last:rounded-r-xl md:last:[clip-path:polygon(0_0,100%_0,100%_100%,0_100%,10px_50%)]',
-              active && 'bg-brand text-white',
+              active && 'bg-brand text-brand-foreground',
               done && 'bg-success-soft text-success',
-              !active && !done && 'bg-[#F2F4F7] text-[#667085] enabled:hover:bg-brand-soft enabled:hover:text-brand-dark',
+              !active && !done && 'bg-secondary text-[#667085] dark:text-muted-foreground enabled:hover:bg-brand-soft enabled:hover:text-brand-dark',
             )}
           >
             {done ? <Check className="size-3.5 flex-none" /> : <span className="opacity-70 md:hidden">{i + 1}.</span>}
@@ -58,7 +58,7 @@ export function StatusPath<V extends string>({
   )
   if (!action) return path
   return (
-    <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3 max-md:*:data-[slot=button]:h-11 max-md:*:data-[slot=button]:w-full max-md:*:data-[slot=button]:border-border max-md:*:data-[slot=button]:bg-white">
+    <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3 max-md:*:data-[slot=button]:h-11 max-md:*:data-[slot=button]:w-full max-md:*:data-[slot=button]:border-border max-md:*:data-[slot=button]:bg-card">
       {path}
       {action}
     </div>

@@ -40,7 +40,7 @@ export function ShareDialog({ shares, onClose }: { shares: CalendarShares; onClo
           {others?.map((u) => (
             <li key={u.id}>
               <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 hover:bg-muted">
-                <input type="checkbox" className="size-4 accent-[#1F5C99]" checked={selected.includes(u.id)} onChange={() => toggle(u.id)} />
+                <input type="checkbox" className="size-4 accent-brand" checked={selected.includes(u.id)} onChange={() => toggle(u.id)} />
                 {u.name}
               </label>
             </li>

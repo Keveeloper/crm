@@ -35,7 +35,7 @@ export function QuoteTemplatesPage() {
         )}
         <ul>
           {templates.data?.map((t) => (
-            <li key={t.id} className="border-t border-[#F0F1F4]">
+            <li key={t.id} className="border-t border-line">
               <Link to={`/quote-templates/${t.id}`} className="flex flex-wrap items-center gap-3 px-5 py-3.5 hover:bg-muted">
                 <FileText className="size-4 flex-none text-brand" />
                 <span className="min-w-0 font-semibold break-words">{t.name}</span>

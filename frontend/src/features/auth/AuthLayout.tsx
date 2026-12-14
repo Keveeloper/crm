@@ -7,7 +7,7 @@ const YEAR = new Date().getFullYear()
 export function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="grid grid-cols-1 min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <div className="hidden flex-col justify-between gap-8 bg-brand px-[clamp(32px,5vw,72px)] py-12 text-white lg:flex">
+      <div className="hidden flex-col justify-between gap-8 bg-header px-[clamp(32px,5vw,72px)] py-12 text-white lg:flex">
         <Logo size={34} />
         <div>
           <h1 className="mb-4 max-w-[480px] text-[clamp(32px,3.4vw,44px)] leading-[1.1] font-extrabold tracking-[-0.03em]">
@@ -44,7 +44,7 @@ export function AuthCard({
     <form
       onSubmit={onSubmit}
       noValidate
-      className="flex flex-col gap-4 rounded-2xl border border-border bg-white p-7 shadow-[0_1px_2px_rgba(16,24,40,.04)]"
+      className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-7 shadow-[0_1px_2px_rgba(16,24,40,.04)]"
     >
       <div>
         <h2 className="text-[26px] font-bold tracking-[-0.02em]">{title}</h2>

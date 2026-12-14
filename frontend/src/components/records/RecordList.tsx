@@ -44,8 +44,8 @@ export function RecordList<T extends { id: string }>({
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-[0_1px_2px_rgba(16,24,40,.04)]">
-      <div className="flex flex-wrap items-center gap-3 border-b border-[#F0F1F4] p-4">
+    <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgba(16,24,40,.04)]">
+      <div className="flex flex-wrap items-center gap-3 border-b border-line p-4">
         <div className="relative w-full max-w-sm">
           <Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -64,7 +64,7 @@ export function RecordList<T extends { id: string }>({
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>
-            <TableRow className="bg-[#FAFBFC]">
+            <TableRow className="bg-subtle">
               {columns.map((c, i) => (
                 <TableHead key={c.label} className={i === 0 ? 'px-5' : c.className}>
                   {c.label}
@@ -78,7 +78,7 @@ export function RecordList<T extends { id: string }>({
               <TableRow key={row.id} className="cursor-pointer" onClick={() => navigate(`${basePath}/${row.id}`)}>
                 {columns.map((c, i) => (
                   <TableCell key={c.label} className={i === 0 ? 'px-5 py-3 font-semibold' : c.className}>
-                    {c.render(row) ?? <span className="text-[#9CA3AF]">—</span>}
+                    {c.render(row) ?? <span className="text-faint">—</span>}
                   </TableCell>
                 ))}
               </TableRow>
@@ -94,7 +94,7 @@ export function RecordList<T extends { id: string }>({
         </Table>
       </div>
       {totalPages > 1 && (
-        <div className="flex items-center justify-end gap-2 border-t border-[#F0F1F4] p-3">
+        <div className="flex items-center justify-end gap-2 border-t border-line p-3">
           <Button variant="ghost" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>
             Anterior
           </Button>
@@ -128,7 +128,7 @@ export function FilterChips<V extends string>({
           type="button"
           onClick={() => onChange(o.value)}
           className={`h-8 rounded-full border px-3 text-[13px] font-medium transition-colors ${
-            value === o.value ? 'border-brand bg-brand-soft text-brand-dark' : 'border-border bg-white text-[#374151] hover:bg-muted'
+            value === o.value ? 'border-brand bg-brand-soft text-brand-dark' : 'border-border bg-card text-strong hover:bg-muted'
           }`}
         >
           {o.label}

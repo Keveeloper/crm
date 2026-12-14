@@ -85,12 +85,12 @@ export function ConvertLeadDialog({
 
         <div className="flex flex-col gap-4">
           {missingDocuments.length > 0 && (
-            <div className="rounded-xl border border-[#F5D9B8] bg-warning-soft p-3 text-[13px]">
+            <div className="rounded-xl border border-[#F5D9B8] dark:border-warning/40 bg-warning-soft p-3 text-[13px]">
               <b className="text-warning">Faltan documentos aprobados:</b>{' '}
               {missingDocuments.map((t) => DOCUMENT_TYPE_LABELS[t]).join(', ')}.
               {isAdmin && (
                 <label className="mt-2 flex items-center gap-2">
-                  <input type="checkbox" className="size-4 accent-[#1F5C99]" checked={skipDocs} onChange={(e) => setSkipDocs(e.target.checked)} />
+                  <input type="checkbox" className="size-4 accent-brand" checked={skipDocs} onChange={(e) => setSkipDocs(e.target.checked)} />
                   Convertir de todas formas (solo administradores)
                 </label>
               )}
@@ -103,7 +103,7 @@ export function ConvertLeadDialog({
                 key={m}
                 className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 ${mode === m ? 'border-brand bg-brand-soft' : 'border-border'}`}
               >
-                <input type="radio" className="mt-1 accent-[#1F5C99]" checked={mode === m} onChange={() => setMode(m)} />
+                <input type="radio" className="mt-1 accent-brand" checked={mode === m} onChange={() => setMode(m)} />
                 <span>
                   <b className="block text-sm">{m === 'new' ? 'Crear cuenta nueva' : 'Usar cuenta existente'}</b>
                   <span className="text-xs text-muted-foreground">
@@ -141,7 +141,7 @@ export function ConvertLeadDialog({
           {canCreateOpportunity && (
             <div className="flex flex-col gap-2 rounded-xl border border-border p-3">
               <label className="flex items-center gap-2 text-sm font-semibold">
-                <input type="checkbox" className="size-4 accent-[#1F5C99]" checked={withOpportunity} onChange={(e) => setWithOpportunity(e.target.checked)} />
+                <input type="checkbox" className="size-4 accent-brand" checked={withOpportunity} onChange={(e) => setWithOpportunity(e.target.checked)} />
                 Crear también una oportunidad
               </label>
               {withOpportunity && (

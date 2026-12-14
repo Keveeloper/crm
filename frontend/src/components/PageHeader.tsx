@@ -28,7 +28,7 @@ export function Section({
 }) {
   return (
     <section
-      className={`overflow-hidden rounded-2xl border border-border bg-white shadow-[0_1px_2px_rgba(16,24,40,.04)] ${className}`}
+      className={`overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgba(16,24,40,.04)] ${className}`}
     >
       <div className="flex items-center justify-between gap-3 px-5 py-4">
         <h2 className="text-base font-bold tracking-[-0.01em]">{title}</h2>
@@ -43,8 +43,8 @@ const TAG_STYLES = {
   blue: 'bg-brand-soft text-brand-dark',
   green: 'bg-success-soft text-success',
   orange: 'bg-warning-soft text-warning',
-  gray: 'bg-[#F2F4F7] text-[#667085]',
-  red: 'bg-[#FEECEB] text-destructive',
+  gray: 'bg-secondary text-[#667085] dark:text-muted-foreground',
+  red: 'bg-[#FEECEB] dark:bg-destructive/15 text-destructive',
 }
 
 export function Tag({ color = 'blue', children }: { color?: keyof typeof TAG_STYLES; children: ReactNode }) {

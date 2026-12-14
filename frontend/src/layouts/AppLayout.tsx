@@ -18,6 +18,7 @@ import { useAuthStore } from '@/stores/auth.store'
 import { NAV_ITEMS, groupItems, isCurrent, navTabClass, type NavItem } from './nav'
 import { NavGroup } from './NavGroup'
 import { NavIcon } from './NavIcon'
+import { ThemePicker } from './ThemePicker'
 
 /** Header azul con pestañas por módulo (como la demo) y el contenido debajo. */
 export function AppLayout() {
@@ -42,7 +43,7 @@ export function AppLayout() {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-30 bg-brand text-white shadow-[0_2px_8px_rgba(16,24,40,.12)]">
+      <header className="sticky top-0 z-30 bg-header text-white shadow-[0_2px_8px_rgba(16,24,40,.12)] dark:shadow-[0_1px_0_var(--border)]">
         <div className="flex h-16 items-center gap-5 px-[clamp(16px,3vw,32px)]">
           <NavLink to="/" className="flex-none">
             <CompanyLogo />
@@ -88,6 +89,8 @@ export function AppLayout() {
                   {ROLE_LABELS[user.role]}
                 </span>
               </DropdownMenuLabel>
+              <DropdownMenuSeparator className="m-0" />
+              <ThemePicker />
               <DropdownMenuSeparator className="m-0" />
               {can('users') && (
                 <DropdownMenuItem className="gap-2.5 px-4 py-3" onClick={() => navigate('/users')}>

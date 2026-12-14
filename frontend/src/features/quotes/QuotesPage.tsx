@@ -107,7 +107,7 @@ function NewQuoteDialog({ onClose }: { onClose: () => void }) {
             <li className="px-3.5 py-3 text-muted-foreground">No hay oportunidades. Crea una primero.</li>
           )}
           {opportunities.data?.data.map((o) => (
-            <li key={o.id} className="border-b border-[#F0F1F4] last:border-0">
+            <li key={o.id} className="border-b border-line last:border-0">
               <button
                 type="button"
                 disabled={newQuote.isPending}

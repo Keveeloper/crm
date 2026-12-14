@@ -15,7 +15,7 @@ import type { CrmDocument, DocumentStatus, DocumentType } from '@/types/api'
 import { useDocuments } from './api'
 
 const CHECK_ICONS = { approved: CheckCircle2, pending: Clock, rejected: CircleX, missing: CircleDashed }
-const CHECK_COLORS = { approved: 'text-success', pending: 'text-warning', rejected: 'text-destructive', missing: 'text-[#9CA3AF]' }
+const CHECK_COLORS = { approved: 'text-success', pending: 'text-warning', rejected: 'text-destructive', missing: 'text-faint' }
 
 
 /** Lista relacionada "Documentos": enlaces de Drive + checklist de documentos obligatorios. */
@@ -73,7 +73,7 @@ export function DocumentsPanel({
               type="button"
               disabled={!canEdit || item.status !== 'missing'}
               onClick={() => setAdding(item.type)}
-              className="flex items-center gap-2 rounded-xl border border-border bg-[#FAFBFC] px-3 py-2.5 text-left enabled:hover:border-brand"
+              className="flex items-center gap-2 rounded-xl border border-border bg-subtle px-3 py-2.5 text-left enabled:hover:border-brand"
             >
               <Icon className={`size-5 flex-none ${CHECK_COLORS[item.status]}`} />
               <span className="min-w-0">
@@ -88,7 +88,7 @@ export function DocumentsPanel({
       </div>
       <ul>
         {docs.data?.documents.map((d: CrmDocument) => (
-          <li key={d.id} className="group flex flex-wrap items-center gap-3 border-t border-[#F0F1F4] px-5 py-3">
+          <li key={d.id} className="group flex flex-wrap items-center gap-3 border-t border-line px-5 py-3">
             <div className="min-w-0 flex-1">
               <a href={d.url} target="_blank" rel="noreferrer" className="font-semibold text-brand hover:underline">
                 {d.name}

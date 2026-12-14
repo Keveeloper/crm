@@ -22,7 +22,7 @@ export function PermissionsMatrix({
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
-          <tr className="bg-[#FAFBFC] text-left text-[13px] text-muted-foreground">
+          <tr className="bg-subtle text-left text-[13px] text-muted-foreground">
             <th className="px-5 py-2.5 font-medium">Módulo</th>
             {ACTIONS.map((a) => (
               <th key={a} className="w-24 py-2.5 text-center font-medium">
@@ -33,7 +33,7 @@ export function PermissionsMatrix({
         </thead>
         <tbody>
           {APP_MODULES.map((m) => (
-            <tr key={m} className="border-t border-[#F0F1F4]">
+            <tr key={m} className="border-t border-line">
               <td className="px-5 py-2.5 font-medium">{MODULE_LABELS[m]}</td>
               {ACTIONS.map((a) => {
                 const on = allGranted || permissions[m]?.[a] === true
@@ -48,7 +48,7 @@ export function PermissionsMatrix({
                       onClick={() => onToggle(m, a)}
                       className={cn(
                         'inline-grid size-5 place-items-center rounded-md border transition-colors disabled:cursor-not-allowed disabled:opacity-60',
-                        on ? 'border-brand bg-brand text-white' : 'border-input bg-white',
+                        on ? 'border-brand bg-brand text-brand-foreground' : 'border-input bg-field',
                       )}
                     >
                       {on && <Check className="size-3.5" strokeWidth={3} />}

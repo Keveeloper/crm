@@ -35,8 +35,8 @@ export function UsersPage() {
         }
       />
 
-      <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-[0_1px_2px_rgba(16,24,40,.04)]">
-        <div className="flex items-center gap-3 border-b border-[#F0F1F4] p-4">
+      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgba(16,24,40,.04)]">
+        <div className="flex items-center gap-3 border-b border-line p-4">
           <div className="relative w-full max-w-sm">
             <Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -53,7 +53,7 @@ export function UsersPage() {
         </div>
         <Table>
           <TableHeader>
-            <TableRow className="bg-[#FAFBFC]">
+            <TableRow className="bg-subtle">
               <TableHead className="px-5">Nombre</TableHead>
               <TableHead>Rol</TableHead>
               <TableHead>Estado</TableHead>
@@ -92,7 +92,7 @@ export function UsersPage() {
           </TableBody>
         </Table>
         {totalPages > 1 && (
-          <div className="flex items-center justify-end gap-2 border-t border-[#F0F1F4] p-3">
+          <div className="flex items-center justify-end gap-2 border-t border-line p-3">
             <Button variant="ghost" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
               Anterior
             </Button>

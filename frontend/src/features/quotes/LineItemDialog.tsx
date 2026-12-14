@@ -190,7 +190,7 @@ export function LineItemDialog({
               id="line-description"
               rows={3}
               maxLength={1000}
-              className="w-full rounded-[10px] border border-input bg-white px-3.5 py-2.5 text-sm outline-none focus:border-ring focus:ring-3 focus:ring-ring/20"
+              className="w-full rounded-[10px] border border-input bg-field px-3.5 py-2.5 text-sm outline-none focus:border-ring focus:ring-3 focus:ring-ring/20"
               {...form.register('description')}
             />
           </FormField>

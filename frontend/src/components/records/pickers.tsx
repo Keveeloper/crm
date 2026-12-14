@@ -222,7 +222,7 @@ function SearchSelect({
         onChange={(e) => onSearch(e.target.value)}
       />
       {open && (
-        <ul className="absolute z-50 mt-1 max-h-60 w-full overflow-auto rounded-[10px] border border-border bg-white py-1 shadow-lg">
+        <ul className="absolute z-50 mt-1 max-h-60 w-full overflow-auto rounded-[10px] border border-border bg-card py-1 shadow-lg">
           {options?.length === 0 && <li className="px-3.5 py-2 text-muted-foreground">Sin resultados</li>}
           {options?.map((o) => (
             <li key={o.id}>

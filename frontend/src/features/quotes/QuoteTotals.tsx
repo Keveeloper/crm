@@ -6,7 +6,7 @@ export function QuoteTotals({
   totals: { subtotal: number; discount: number; tax: number; total: number }
 }) {
   return (
-    <dl className="ml-auto grid w-full max-w-xs grid-cols-2 gap-y-1.5 border-t border-[#F0F1F4] px-5 py-4 sm:border-0">
+    <dl className="ml-auto grid w-full max-w-xs grid-cols-2 gap-y-1.5 border-t border-line px-5 py-4 sm:border-0">
       <dt className="text-muted-foreground">Subtotal</dt>
       <dd className="text-right">{fmtMoney(totals.subtotal)}</dd>
       {totals.discount > 0 && (

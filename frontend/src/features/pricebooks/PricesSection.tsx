@@ -75,7 +75,7 @@ export function PricesSection({ priceBook, canEdit }: { priceBook: PriceBook; ca
       </div>
       <Table>
         <TableHeader>
-          <TableRow className="bg-[#FAFBFC]">
+          <TableRow className="bg-subtle">
             <TableHead className="px-5">Producto</TableHead>
             <TableHead className="text-right">Precio base</TableHead>
             <TableHead className="w-44">Precio en esta lista</TableHead>
@@ -105,7 +105,7 @@ export function PricesSection({ priceBook, canEdit }: { priceBook: PriceBook; ca
                   ) : price !== '' ? (
                     fmtMoney(price)
                   ) : (
-                    <span className="text-[#9CA3AF]">Precio base</span>
+                    <span className="text-faint">Precio base</span>
                   )}
                 </TableCell>
                 <TableCell className="px-5 text-right text-muted-foreground">
