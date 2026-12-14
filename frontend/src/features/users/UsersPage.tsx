@@ -4,7 +4,9 @@ import { useNavigate } from 'react-router'
 import { PageHeader, Tag } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { TableSkeleton } from '@/components/skeletons'
 import { ROLE_LABELS, fmtDateTime, initials } from '@/lib/format'
 import { useCan } from '@/stores/auth.store'
 import { useUsers } from './api'
@@ -47,7 +49,7 @@ export function UsersPage() {
               }}
             />
           </div>
-          <span className="ml-auto text-[13px] text-muted-foreground">{users.data?.total ?? 0} usuarios</span>
+          {users.isPending ? <Skeleton className="ml-auto h-4 w-20" /> : <span className="ml-auto text-[13px] text-muted-foreground">{users.data?.total ?? 0} usuarios</span>}
         </div>
         <Table>
           <TableHeader>
@@ -59,6 +61,7 @@ export function UsersPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
+            {users.isPending && <TableSkeleton columns={Array<undefined>(4).fill(undefined)} />}
             {users.data?.data.map((u) => (
               <TableRow key={u.id} className="cursor-pointer" onClick={() => navigate(`/users/${u.id}`)}>
                 <TableCell className="px-5 py-3">

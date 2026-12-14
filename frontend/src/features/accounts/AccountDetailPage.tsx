@@ -8,6 +8,7 @@ import { RecordDetails } from '@/components/records/RecordDetails'
 import { formValuesOf } from '@/components/records/fields'
 import { RecordFormDialog } from '@/components/records/RecordFormDialog'
 import { Button } from '@/components/ui/button'
+import { DetailSkeleton, ListSkeleton } from '@/components/skeletons'
 import { ActivitiesPanel } from '@/features/activities/ActivitiesPanel'
 import { RelatedCases } from '@/features/cases/RelatedCases'
 import { CONTACT_SECTIONS, contactsApi } from '@/features/contacts/config'
@@ -35,7 +36,7 @@ export function AccountDetailPage() {
   const [deleting, setDeleting] = useState(false)
   const [addingContact, setAddingContact] = useState(false)
 
-  if (account.isPending) return <p className="text-muted-foreground">Cargando…</p>
+  if (account.isPending) return <DetailSkeleton />
   if (account.isError) return <p className="text-destructive">{errorMessage(account.error)}</p>
   const a = account.data
 
@@ -85,6 +86,7 @@ export function AccountDetailPage() {
                 )
               }
             >
+              {contacts.isLoading && <ListSkeleton />}
               {contacts.data?.data.length === 0 && <p className="px-5 pb-5 text-muted-foreground">Sin contactos.</p>}
               <ul>
                 {contacts.data?.data.map((c) => (

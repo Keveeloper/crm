@@ -8,6 +8,7 @@ import { ImageField } from '@/components/ImageField'
 import { PageHeader, Section, Tag } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { DetailSkeleton } from '@/components/skeletons'
 import { AuditInfo } from '@/features/history/RecordHistory'
 import { useOrganization } from '@/features/organization/api'
 import { errorMessage } from '@/lib/api'
@@ -21,7 +22,7 @@ import { TemplatePreview } from './TemplatePreview'
 export function QuoteTemplatePage() {
   const { id } = useParams()
   const template = useQuoteTemplate(id)
-  if (id && template.isPending) return <p className="text-muted-foreground">Cargando…</p>
+  if (id && template.isPending) return <DetailSkeleton />
   if (template.isError) return <p className="text-destructive">{errorMessage(template.error)}</p>
   return <TemplateEditor key={id ?? 'new'} template={template.data} />
 }

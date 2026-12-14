@@ -9,6 +9,7 @@ import { formValuesOf } from '@/components/records/fields'
 import { RecordFormDialog } from '@/components/records/RecordFormDialog'
 import { StatusPath } from '@/components/records/StatusPath'
 import { Button } from '@/components/ui/button'
+import { DetailSkeleton, ListSkeleton } from '@/components/skeletons'
 import { ActivitiesPanel } from '@/features/activities/ActivitiesPanel'
 import { AuditInfo, RecordHistory } from '@/features/history/RecordHistory'
 import { quotesApi, useNewQuote, useQuoteSync } from '@/features/quotes/api'
@@ -44,7 +45,7 @@ export function OpportunityDetailPage() {
   const [deleting, setDeleting] = useState(false)
   const [losing, setLosing] = useState(false)
 
-  if (opportunity.isPending) return <p className="text-muted-foreground">Cargando…</p>
+  if (opportunity.isPending) return <DetailSkeleton />
   if (opportunity.isError) return <p className="text-destructive">{errorMessage(opportunity.error)}</p>
   const o = opportunity.data
   const formSections = o.syncedQuoteId ? SYNCED_OPPORTUNITY_SECTIONS : OPPORTUNITY_SECTIONS
@@ -230,6 +231,7 @@ function OpportunityQuotes({ opportunityId }: { opportunityId: string }) {
         )
       }
     >
+      {quotes.isLoading && <ListSkeleton />}
       {quotes.data?.data.length === 0 && <p className="px-5 pb-5 text-muted-foreground">Sin cotizaciones.</p>}
       <ul>
         {quotes.data?.data.map((q) => (

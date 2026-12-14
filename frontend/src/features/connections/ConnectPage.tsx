@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { FormError } from '@/components/FormField'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { AuthCard, AuthLayout } from '@/features/auth/AuthLayout'
 import { errorMessage } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -32,7 +33,7 @@ export function ConnectPage() {
   const approve = useApproveConnection()
   const [canWrite, setCanWrite] = useState(false)
 
-  if (app.isPending) return <AuthLayout>Cargando…</AuthLayout>
+  if (app.isPending) return <AuthLayout><Skeleton role="status" aria-label="Cargando" className="h-[480px] w-full max-w-[400px] rounded-2xl" /></AuthLayout>
   if (app.isError)
     return (
       <AuthLayout>

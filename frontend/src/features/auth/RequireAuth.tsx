@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
 import type { ReactNode } from 'react'
+import { AppSkeleton } from '@/components/skeletons'
 import { useAuthStore, useCan } from '@/stores/auth.store'
 import type { AppModuleKey } from '@/types/api'
 import { useMe } from './api'
@@ -11,9 +12,7 @@ export function RequireAuth() {
   const { pathname, search } = useLocation()
 
   if (!token) return <Navigate to="/login" replace state={{ from: pathname + search }} />
-  if (me.isPending) {
-    return <div className="grid min-h-screen place-items-center text-muted-foreground">Cargando…</div>
-  }
+  if (me.isPending) return <AppSkeleton />
   // Un 401 ya cerró la sesión (interceptor de axios); aquí solo llegan errores de red o del servidor.
   if (me.isError) {
     return (

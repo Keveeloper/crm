@@ -6,6 +6,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { PageHeader, Section, Tag } from '@/components/PageHeader'
 import { StatusPath } from '@/components/records/StatusPath'
 import { Button } from '@/components/ui/button'
+import { DetailSkeleton } from '@/components/skeletons'
 import { AuditInfo, RecordHistory } from '@/features/history/RecordHistory'
 import { errorMessage } from '@/lib/api'
 import { fmtDay } from '@/lib/format'
@@ -32,7 +33,7 @@ export function QuoteDetailPage() {
   const [dirty, setDirty] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
-  if (quote.isPending) return <p className="text-muted-foreground">Cargando…</p>
+  if (quote.isPending) return <DetailSkeleton />
   if (quote.isError) return <p className="text-destructive">{errorMessage(quote.error)}</p>
   const q = quote.data
   const synced = isSynced(q)

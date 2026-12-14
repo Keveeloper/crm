@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { PageHeader, Section } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
+import { ListSkeleton } from '@/components/skeletons'
 import { errorMessage } from '@/lib/api'
 import { fmtDateTime } from '@/lib/format'
 import { useConnections, useDisconnect } from './api'
@@ -27,6 +28,11 @@ export function ConnectionsPage() {
         Usa el CRM desde Claude, ChatGPT u otro asistente: pídele que busque, cree o actualice registros. Verá solo lo que tu usuario puede ver. Tú eliges si también puede crear y editar; nunca puede eliminar.
       </p>
       {query.isError && <p className="text-destructive">{errorMessage(query.error)}</p>}
+      {query.isPending && (
+        <Section title="Mis conexiones" className="max-w-4xl">
+          <ListSkeleton />
+        </Section>
+      )}
       {query.data && (
         <>
           <Section title="Cómo conectarlo" className="max-w-4xl">

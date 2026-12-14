@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { PageHeader, Tag } from '@/components/PageHeader'
 import { FilterChips, RecordList, type Column } from '@/components/records/RecordList'
+import { ListSkeleton } from '@/components/skeletons'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -97,6 +98,11 @@ function NewQuoteDialog({ onClose }: { onClose: () => void }) {
         </DialogHeader>
         <Input autoFocus placeholder="Buscar por oportunidad o cuenta" value={search} onChange={(e) => setSearch(e.target.value)} />
         <ul className="max-h-72 overflow-auto rounded-[10px] border border-border">
+          {opportunities.isPending && (
+            <li>
+              <ListSkeleton rows={4} />
+            </li>
+          )}
           {opportunities.data?.data.length === 0 && (
             <li className="px-3.5 py-3 text-muted-foreground">No hay oportunidades. Crea una primero.</li>
           )}

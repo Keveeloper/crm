@@ -52,7 +52,8 @@ export function LogsPage({ config }: { config: typeof CALLS }) {
   const [page, setPage] = useState(1)
   const [relatedType, setRelatedType] = useState<RelatedType | ''>('')
   const [mine, setMine] = useState<'mine' | ''>('')
-  const [creating, setCreating] = useState(false)
+  /** Cuándo se abrió el formulario: es la fecha que propone para la llamada. */
+  const [creating, setCreating] = useState<string | null>(null)
   const logs = config.api.useList({
     page,
     search: search || undefined,
@@ -69,7 +70,7 @@ export function LogsPage({ config }: { config: typeof CALLS }) {
         title={config.plural}
         actions={
           canEdit && (
-            <Button size="lg" onClick={() => setCreating(true)}>
+            <Button size="lg" onClick={() => setCreating(toLocalInput(new Date().toISOString()))}>
               <Plus /> Nueva {name}
             </Button>
           )
@@ -114,10 +115,10 @@ export function LogsPage({ config }: { config: typeof CALLS }) {
         <RecordFormDialog
           open
           mode="create"
-          onOpenChange={setCreating}
+          onOpenChange={() => setCreating(null)}
           title={`Nueva ${name}`}
           sections={config.sections}
-          initialValues={config === NOTES ? {} : { assignedToId: me.id, dueAt: toLocalInput(new Date().toISOString()) }}
+          initialValues={config === NOTES ? {} : { assignedToId: me.id, dueAt: creating }}
           submitLabel={`Guardar ${name}`}
           onSubmit={async (values) => {
             const log = await create.mutateAsync({ data: toTaskInput(values) })

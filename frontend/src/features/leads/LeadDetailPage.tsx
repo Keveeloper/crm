@@ -9,6 +9,7 @@ import { formValuesOf } from '@/components/records/fields'
 import { RecordFormDialog } from '@/components/records/RecordFormDialog'
 import { StatusPath } from '@/components/records/StatusPath'
 import { Button } from '@/components/ui/button'
+import { DetailSkeleton } from '@/components/skeletons'
 import { ActivitiesPanel } from '@/features/activities/ActivitiesPanel'
 import { DocumentsPanel } from '@/features/documents/DocumentsPanel'
 import { useDocuments } from '@/features/documents/api'
@@ -37,7 +38,7 @@ export function LeadDetailPage() {
   const [deleting, setDeleting] = useState(false)
   const [converting, setConverting] = useState(false)
 
-  if (lead.isPending) return <p className="text-muted-foreground">Cargando…</p>
+  if (lead.isPending) return <DetailSkeleton />
   if (lead.isError) return <p className="text-destructive">{errorMessage(lead.error)}</p>
 
   const l = lead.data

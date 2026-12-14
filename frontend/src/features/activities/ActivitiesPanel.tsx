@@ -6,6 +6,7 @@ import { Section } from '@/components/PageHeader'
 import { UserPicker } from '@/components/records/pickers'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { ListSkeleton } from '@/components/skeletons'
 import { TaskCheck } from '@/features/tasks/TaskCheck'
 import { isOverdue } from '@/features/tasks/config'
 import { errorMessage } from '@/lib/api'
@@ -33,8 +34,9 @@ export function ActivitiesPanel({
   const canView = { task: useCan('tasks'), meeting: useCan('calendar'), call: useCan('calls'), note: useCan('notes') }
 
   return (
-    <Section title="Actividad" aside={<span className="text-[13px] text-muted-foreground">{activities.data?.length ?? 0}</span>}>
+    <Section title="Actividad" aside={<span className="text-[13px] text-muted-foreground">{activities.data?.length}</span>}>
       {canEdit && <NewActivityForm relatedType={relatedType} relatedId={relatedId} />}
+      {activities.isLoading && <ListSkeleton />}
       {activities.data?.length === 0 && <p className="px-5 pb-5 text-muted-foreground">Sin actividades todavía.</p>}
       <ul>
         {activities.data?.map((a) => {

@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react'
 import { Link } from 'react-router'
 import { Section, Tag } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
+import { ListSkeleton } from '@/components/skeletons'
 import { CASE_PRIORITY_LABELS, CASE_STATUS_LABELS, statusColor } from '@/lib/labels'
 import { useCan } from '@/stores/auth.store'
 import { PRIORITY_COLORS, casesApi } from './config'
@@ -36,6 +37,7 @@ function List({ account, contactId }: Props) {
         )
       }
     >
+      {cases.isLoading && <ListSkeleton />}
       {cases.data?.data.length === 0 && <p className="px-5 pb-5 text-muted-foreground">Sin casos.</p>}
       <ul>
         {cases.data?.data.map((c) => (
