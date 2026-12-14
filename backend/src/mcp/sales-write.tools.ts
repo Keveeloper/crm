@@ -208,7 +208,7 @@ export class SalesWriteTools {
   @Tool({
     name: 'editar_oportunidad',
     title: 'Editar una oportunidad',
-    description: `Cambia una oportunidad o la mueve de etapa. Una nueva venta se gana aceptando su cotización (cambiar_estado_cotizacion). ${KEEP}`,
+    description: `Cambia una oportunidad o la mueve de etapa. Una nueva venta se gana aceptando su cotización (cambiar_estado_cotizacion). Si ya está ganada, antes de cambiarla de etapa adviértele al usuario que puede estar facturada (primero va la nota crédito) y pide su confirmación. ${KEEP}`,
     inputSchema: updateOpportunity,
     ...EDIT,
   })

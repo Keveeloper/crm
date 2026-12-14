@@ -15,6 +15,7 @@ import { useCan } from '@/stores/auth.store'
 import type { Quote, QuoteStatus } from '@/types/api'
 import { quotesApi, useQuoteStatus, useQuoteSync } from './api'
 import { QUOTE_PATH, isLocked, isSynced } from './config'
+import { LockedDialog } from './LockedDialog'
 import { LineItemsTable } from './LineItemsTable'
 import { QuoteEditor } from './QuoteEditor'
 import { QuotePdfButton } from './QuotePdfButton'
@@ -32,6 +33,7 @@ export function QuoteDetailPage() {
   const canDelete = useCan('quotes', 'delete')
   const [dirty, setDirty] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [lockedNotice, setLockedNotice] = useState(false)
 
   if (quote.isPending) return <DetailSkeleton />
   if (quote.isError) return <p className="text-destructive">{errorMessage(quote.error)}</p>
@@ -43,6 +45,7 @@ export function QuoteDetailPage() {
   // Enviar, aceptar o descargar usa lo guardado: primero hay que guardar.
   const blocked = dirty || !q.items?.length
   const setStatus = (next: QuoteStatus) => {
+    if (locked && q.status === 'accepted') return setLockedNotice(true)
     if (blocked && next !== 'draft') {
       toast.info(dirty ? 'Guarda la vigencia y condiciones antes de cambiar el estado' : 'Agrega al menos un producto')
       return
@@ -113,7 +116,7 @@ export function QuoteDetailPage() {
           current={q.status}
           labels={QUOTE_STATUS_LABELS}
           onSelect={setStatus}
-          disabled={!canEdit || status.isPending || (locked && q.status === 'accepted')}
+          disabled={!canEdit || status.isPending}
           action={
             canEdit &&
             q.status === 'sent' && (
@@ -129,11 +132,11 @@ export function QuoteDetailPage() {
         <p className="flex items-start gap-2.5 rounded-2xl border border-border bg-card px-5 py-3 text-[13px] text-muted-foreground">
           <Lock className="mt-0.5 size-4 flex-none" />
           <span>
-            Con esta cotización se ganó la oportunidad, por eso está bloqueada. Para corregirla, primero regresa{' '}
+            Con esta cotización se ganó la{' '}
             <Link to={`/opportunities/${q.opportunityId}`} className="font-semibold text-brand hover:underline">
-              la oportunidad
-            </Link>{' '}
-            a una etapa abierta.
+              oportunidad
+            </Link>
+            , por eso está bloqueada.
           </span>
         </p>
       )}
@@ -150,6 +153,7 @@ export function QuoteDetailPage() {
         </div>
       </div>
 
+      {lockedNotice && <LockedDialog quote={q} onClose={() => setLockedNotice(false)} />}
       <ConfirmDialog
         open={deleting}
         onOpenChange={setDeleting}
