@@ -53,16 +53,49 @@ Responde \`{ "created": true, "lead": { … } }\` y se puede repetir sin duplica
 
 ## 4. Registrar una renovación pagada
 
-Cuando cobras una mensualidad. Busca antes el id de la cuenta con \`GET /api/v1/accounts?search=<documento>\`. \`externalId\` es el id del pago:
+Cuando cobras una mensualidad. Toda venta se gana con una cotización aceptada, también las renovaciones, así que son cuatro pasos.
+Busca antes el id de la cuenta con \`GET /api/v1/accounts?search=<documento>\` y el del producto con \`GET /api/v1/products?search=<nombre>\`.
+
+**Paso 1. Crea la oportunidad**, todavía abierta. \`externalId\` es el id del pago. Guarda el \`id\` que responde:
 
 \`\`\`bash
 curl -X POST "${url}/api/v1/opportunities" \\
   -H "Authorization: Bearer crm_<id>_<secreto>" \\
   -H "Content-Type: application/json" \\
-  -d '{ "name": "Renovación enero", "accountId": "<id de la cuenta>", "type": "renewal", "stage": "won", "amount": 2400000, "externalId": "pago-123" }'
+  -d '{ "name": "Renovación enero", "accountId": "<id de la cuenta>", "type": "renewal", "externalId": "pago-123" }'
 \`\`\`
 
-Un **409** significa que ese pago ya estaba registrado. Solo las renovaciones se pueden crear ganadas; las demás ventas necesitan una cotización aceptada.
+**Paso 2. Crea la cotización** con lo que cobraste. \`unitPrice\` va sin IVA y \`taxRate\` es el porcentaje de IVA. Guarda su \`id\`:
+
+\`\`\`bash
+curl -X POST "${url}/api/v1/quotes" \\
+  -H "Authorization: Bearer crm_<id>_<secreto>" \\
+  -H "Content-Type: application/json" \\
+  -d '{ "opportunityId": "<id de la oportunidad>", "items": [{ "productId": "<id del producto>", "quantity": 1, "unitPrice": 2400000, "taxRate": 19 }] }'
+\`\`\`
+
+**Paso 3. Acepta la cotización.** La oportunidad toma sus productos y su valor sin IVA:
+
+\`\`\`bash
+curl -X PATCH "${url}/api/v1/quotes/<id de la cotización>/status" \\
+  -H "Authorization: Bearer crm_<id>_<secreto>" \\
+  -H "Content-Type: application/json" \\
+  -d '{ "status": "accepted" }'
+\`\`\`
+
+**Paso 4. Gana la oportunidad:**
+
+\`\`\`bash
+curl -X PATCH "${url}/api/v1/opportunities/<id de la oportunidad>" \\
+  -H "Authorization: Bearer crm_<id>_<secreto>" \\
+  -H "Content-Type: application/json" \\
+  -d '{ "stage": "won" }'
+\`\`\`
+
+- Si no envías \`unitPrice\` ni \`taxRate\`, se usan el precio de la lista de la cuenta (o el precio base) y el IVA del producto. Si lo que vendes no está en el catálogo, envía \`name\` en lugar de \`productId\`; en ese caso \`unitPrice\` es obligatorio y, sin \`taxRate\`, el IVA queda en 0.
+- Un **409** en el paso 1 significa que ese pago ya se registró o quedó a medias. Búscalo con \`GET /api/v1/opportunities?externalId=pago-123\`: si su \`stage\` es \`won\`, ya terminó. Si no, mira su cotización con \`GET /api/v1/quotes?opportunityId=<id>\` y sigue desde el paso que falte. Los pasos 3 y 4 se pueden repetir sin problema; el 2 no, porque crea otra cotización.
+- Un **409** en el paso 4 significa que la oportunidad no tiene una cotización aceptada.
+- Después de ganada, su cotización queda bloqueada.
 
 ## 5. Crear un caso de soporte
 

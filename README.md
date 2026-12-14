@@ -108,19 +108,14 @@ Con `opportunityName` crea también la oportunidad y devuelve `opportunityId`.
 
 ### Registrar una renovación pagada
 
-Cuando el SaaS cobra la mensualidad, crea la venta ya ganada. `amount` va **sin IVA** y `externalId` es el id del pago:
+Toda venta se gana con una cotización **aceptada**, también las renovaciones que registra una API Key; sin ella, pasar a `won` responde **409**. Cuando el SaaS cobra la mensualidad:
 
-```http
-POST /api/v1/opportunities
-Authorization: Bearer crm_<id>_<secreto>
-Content-Type: application/json
+1. `POST /opportunities` con `type: "renewal"` y `externalId` (el id del pago). Si ya existe responde **409**: se busca con `GET /opportunities?externalId=…`.
+2. `POST /quotes` con `opportunityId` e `items` (valores **sin IVA**).
+3. `PATCH /quotes/{id}/status` con `accepted`: la oportunidad toma sus productos y su valor.
+4. `PATCH /opportunities/{id}` con `stage: "won"`.
 
-{ "name": "Renovación enero", "accountId": "<id de la cuenta>", "type": "renewal", "stage": "won", "amount": 2400000, "externalId": "pago-123" }
-```
-
-Si ese `externalId` ya existe responde **409**: el pago ya estaba registrado y no se duplica.
-
-Solo las renovaciones (`type: "renewal"`) creadas con una API Key pueden quedar ganadas sin cotización. En los demás casos, pasar una oportunidad a `won` exige al menos una cotización **aceptada**; si no la tiene, responde **409**.
+Los ejemplos completos y cómo retomar un registro a medias están en `/api/docs`.
 
 ### Cotizaciones
 
