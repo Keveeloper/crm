@@ -18,7 +18,15 @@ export function NavGroup({ label, items }: { label: string; items: NavItem[] }) 
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-56 rounded-[14px] p-1.5">
         {items.map((item) => (
-          <DropdownMenuItem key={item.to} asChild className={cn('cursor-pointer gap-3 rounded-[10px] px-2.5 py-2', item === current && 'bg-brand-soft font-semibold')}>
+          <DropdownMenuItem
+            key={item.to}
+            asChild
+            // text-current: al enfocar, cada icono conserva el color de su módulo.
+            className={cn(
+              'cursor-pointer gap-3 rounded-[10px] px-2.5 py-2 not-data-[variant=destructive]:focus:**:text-current',
+              item === current && 'bg-brand-soft font-semibold',
+            )}
+          >
             <NavLink to={item.to}>
               <NavIcon item={item} />
               {item.label}
