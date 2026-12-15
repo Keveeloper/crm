@@ -25,7 +25,7 @@ export function ConnectionsPage() {
     <>
       <PageHeader kicker="Mi cuenta" title="Conectar asistentes de IA" />
       <p className="max-w-3xl text-muted-foreground">
-        Usa el CRM desde Claude, ChatGPT u otro asistente: pídele que busque, cree o actualice registros. Verá solo lo que tu usuario puede ver. Tú eliges si también puede crear y editar; nunca puede eliminar.
+        Usa el CRM desde Claude, ChatGPT, Gemini u otro asistente: pídele que busque, cree o actualice registros. Verá solo lo que tu usuario puede ver. Tú eliges si también puede crear y editar; nunca puede eliminar.
       </p>
       {query.isError && <p className="text-destructive">{errorMessage(query.error)}</p>}
       {query.isPending && (

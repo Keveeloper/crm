@@ -56,7 +56,7 @@ src/
   opportunities/  oportunidades: tablero por etapas, tipo Nueva venta / Renovación
   quotes/         cotizaciones: líneas, totales, estados y PDF
   quote-templates/ plantillas del PDF: logo, campos, columnas y firmas
-  oauth/          autorizar asistentes de IA (Claude, ChatGPT…)
+  oauth/          autorizar asistentes de IA (Claude, ChatGPT, Gemini…)
   mcp/            herramientas para los asistentes de IA
   cases/          casos de servicio al cliente
   common/         AuditedEntity, permisos, paginación, helpers
@@ -185,7 +185,7 @@ Content-Type: application/json
 
 ### Asistentes de IA (servidor MCP)
 
-El backend publica un servidor MCP en `/mcp` para usar el CRM desde Claude, ChatGPT u otro asistente compatible. Cubre todos los objetos del CRM. Cada persona elige al conectarlo si solo consulta o también crea y edita; nunca puede eliminar.
+El backend publica un servidor MCP en `/mcp` para usar el CRM desde Claude, ChatGPT, Gemini u otro asistente compatible. Cubre todos los objetos del CRM. Cada persona elige al conectarlo si solo consulta o también crea y edita; nunca puede eliminar.
 
 - Cada persona lo conecta desde el menú del avatar → **Conectar asistentes de IA**, con su propio usuario: el asistente ve lo mismo que ella. En Claude Code: `claude mcp add --transport http crm https://<tu-backend>/mcp` y luego `/mcp`.
 - `src/mcp/` tiene las herramientas. Cada una llama al servicio del módulo y declara su permiso con `@RequirePermission`, igual que los controladores.

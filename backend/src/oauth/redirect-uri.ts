@@ -6,6 +6,9 @@ const ALLOWED_HOSTS = ['claude.ai', 'claude.com'];
 /** Solo sus conectores: en otras rutas de ChatGPT responden asistentes hechos por cualquiera. */
 const CHATGPT =
   /^https:\/\/chatgpt\.com\/(connector_platform_oauth_redirect|connector\/oauth\/[\w-]+)$/;
+/** Gemini: Google devuelve a sus conectores por esta dirección (/r/ y /a/ con el id del conector). */
+const GEMINI =
+  /^https:\/\/oauth-redirect\.googleusercontent\.com\/[ar]\/[\w-]+(\/[\w-]+)*$/;
 /** Programas en el computador del usuario, como Claude Code. */
 const LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
 
@@ -20,6 +23,7 @@ export function isAllowedRedirect(uri: unknown): uri is string {
   return (
     isLoopback(url) ||
     CHATGPT.test(uri) ||
+    GEMINI.test(uri) ||
     (url.protocol === 'https:' &&
       !url.port &&
       ALLOWED_HOSTS.includes(url.hostname))
