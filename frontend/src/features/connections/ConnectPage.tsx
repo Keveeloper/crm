@@ -21,7 +21,7 @@ const ACCESS = [
   },
 ]
 
-/** Un asistente (Claude, ChatGPT…) pide permiso para usar el CRM a nombre del usuario. */
+/** Un asistente (Claude, ChatGPT, Gemini…) pide permiso para usar el CRM a nombre del usuario. */
 export function ConnectPage() {
   const [search] = useSearchParams()
   const request = useMemo(

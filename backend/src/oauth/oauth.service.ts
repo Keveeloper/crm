@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -50,6 +51,7 @@ const oauthError = (error: string, error_description: string) =>
  */
 @Injectable()
 export class OAuthService implements McpTokenVerifier {
+  private readonly logger = new Logger(OAuthService.name);
   /** Dirección pública del backend. */
   readonly issuer: string;
   readonly resource: string;
@@ -100,11 +102,16 @@ export class OAuthService implements McpTokenVerifier {
       Array.isArray(requested) && requested.length <= 10
         ? requested.filter(isAllowedRedirect)
         : [];
-    if (!uris.length)
+    if (!uris.length) {
+      // Para saber qué dirección usa un asistente nuevo y decidir si se agrega.
+      this.logger.warn(
+        `Registro rechazado: ${JSON.stringify(requested).slice(0, 500)}`,
+      );
       throw oauthError(
         'invalid_redirect_uri',
-        'Solo se aceptan las direcciones de Claude, ChatGPT o del propio computador',
+        'Solo se aceptan las direcciones de Claude, ChatGPT, Gemini o del propio computador',
       );
+    }
     await this.removeUnusedClients();
     const name = typeof body.client_name === 'string' ? body.client_name : '';
     const client = await this.clients.save(

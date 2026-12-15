@@ -9,6 +9,15 @@ describe('redirect-uri', () => {
       expect(isAllowedRedirect(`https://chatgpt.com/${path}`)).toBe(true);
   });
 
+  it('acepta los conectores de Gemini', () => {
+    for (const path of ['r/gemini-app', 'a/123456', 'r/proyecto/callback'])
+      expect(
+        isAllowedRedirect(
+          `https://oauth-redirect.googleusercontent.com/${path}`,
+        ),
+      ).toBe(true);
+  });
+
   it('acepta Claude y programas locales', () => {
     expect(isAllowedRedirect('https://claude.ai/api/mcp/auth_callback')).toBe(
       true,
@@ -24,6 +33,12 @@ describe('redirect-uri', () => {
       'https://chatgpt.com.evil.com/connector/oauth/x',
       'cursor://anysphere.cursor-mcp/oauth/callback',
       'https://claude.ai.evil.com/callback',
+      'https://oauth-redirect.googleusercontent.com/otra/x',
+      'https://oauth-redirect.googleusercontent.com/r/../../x',
+      'https://oauth-redirect.googleusercontent.com/r/x?next=https://evil.com',
+      'https://oauth-redirect-sandbox.googleusercontent.com/r/x',
+      'https://evil.googleusercontent.com/r/x',
+      'https://oauth-redirect.googleusercontent.com.evil.com/r/x',
       'https://claude.ai@evil.com/callback',
       'http://claude.ai/callback',
       'https://claude.ai:8443/callback',
