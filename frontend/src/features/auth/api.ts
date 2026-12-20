@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth.store'
-import type { LoginResponse, Organization, User } from '@/types/api'
+import type { LoginResponse, Organization, PasskeyStep, User } from '@/types/api'
 
 export interface LoginInput {
   email: string
@@ -16,8 +16,9 @@ export interface RegisterInput extends LoginInput {
 export function useLogin() {
   return useMutation({
     mutationFn: async (input: LoginInput) =>
-      (await api.post<LoginResponse>('/auth/login', input)).data,
-    onSuccess: ({ accessToken }) => useAuthStore.getState().setToken(accessToken),
+      (await api.post<LoginResponse | PasskeyStep>('/auth/login', input)).data,
+    // Con passkey obligatoria todavía no hay sesión: la da el segundo paso.
+    onSuccess: (data) => 'accessToken' in data && useAuthStore.getState().setToken(data.accessToken),
   })
 }
 

@@ -1,8 +1,8 @@
 import { IsObject, IsString, IsUUID, Length } from 'class-validator';
 
 /** Respuesta del navegador a un reto: la valida la librería WebAuthn. */
-class ChallengeAnswerDto {
-  /** Id que devolvió el endpoint de opciones. */
+export class PasskeyAnswerDto {
+  /** Id que devolvió el paso anterior. */
   @IsUUID()
   challengeId: string;
 
@@ -11,10 +11,9 @@ class ChallengeAnswerDto {
   response: Record<string, unknown>;
 }
 
-export class RegisterPasskeyDto extends ChallengeAnswerDto {
+/** Crear una passkey: además, el nombre para reconocerla. */
+export class NewPasskeyDto extends PasskeyAnswerDto {
   @IsString()
   @Length(1, 80)
   name: string;
 }
-
-export class LoginPasskeyDto extends ChallengeAnswerDto {}

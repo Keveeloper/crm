@@ -17,6 +17,7 @@ import { useAuthStore, useCan } from '@/stores/auth.store'
 import type { Action, AppModuleKey, Permissions, User } from '@/types/api'
 import { useUpdateUser, useUser } from './api'
 import { PermissionsMatrix } from './PermissionsMatrix'
+import { UserPasskeys } from './UserPasskeys'
 
 const EDITABLE_ROLES = ['admin', 'sales', 'support', 'readonly', 'custom'] as const
 
@@ -79,6 +80,7 @@ function UserDetail({ user }: { user: User }) {
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <div className="flex flex-col gap-5">
           <UserForm user={user} disabled={!canEdit || isIntegration} onSave={(v) => save(v)} pending={update.isPending} />
+          {me.role === 'admin' && !isIntegration && <UserPasskeys user={user} isMe={user.id === me.id} />}
           <Section title="Información del sistema">
             <AuditInfo record={user} />
           </Section>

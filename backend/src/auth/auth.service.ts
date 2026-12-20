@@ -13,6 +13,11 @@ import {
 import { DataSource } from 'typeorm';
 import { permissionsForRole } from '../common/permissions/permissions.js';
 import { HistoryService } from '../history/history.service.js';
+import { PasskeysService } from '../passkeys/passkeys.service.js';
+import type {
+  NewPasskeyDto,
+  PasskeyAnswerDto,
+} from '../passkeys/dto/passkey.dto.js';
 import { OrganizationsService } from '../organizations/organizations.service.js';
 import type { User } from '../users/user.entity.js';
 import { UsersService } from '../users/users.service.js';
@@ -31,6 +36,7 @@ export class AuthService {
     private readonly users: UsersService,
     private readonly organizations: OrganizationsService,
     private readonly history: HistoryService,
+    private readonly passkeys: PasskeysService,
   ) {}
 
   /** Crea una organización con su administrador. Se puede apagar con ALLOW_SIGNUP=false. */
@@ -67,7 +73,19 @@ export class AuthService {
     );
     if (!valid || !found)
       throw new UnauthorizedException('Correo o contraseña incorrectos');
+    // Con passkey obligatoria, la contraseña sola no da la sesión: falta el segundo paso.
+    if (found.user.passkeyRequired) return this.passkeys.startLogin(found.user);
     return this.signIn(found.user);
+  }
+
+  /** Segundo paso: confirmar con una passkey del usuario. */
+  async loginWithPasskey(dto: PasskeyAnswerDto) {
+    return this.signIn(await this.passkeys.finishLogin(dto), 'passkey');
+  }
+
+  /** Segundo paso la primera vez (o después de revocarlas): crear su passkey. */
+  async enrollPasskey(dto: NewPasskeyDto) {
+    return this.signIn(await this.passkeys.finishEnroll(dto), 'passkey');
   }
 
   async me() {
@@ -85,8 +103,10 @@ export class AuthService {
     await this.users.setPassword(user.id, dto.newPassword);
   }
 
-  /** Entrega la sesión del usuario. La usan el login con contraseña y el de passkey. */
-  async signIn(user: User, method: 'password' | 'passkey' = 'password') {
+  private async signIn(
+    user: User,
+    method: 'password' | 'passkey' = 'password',
+  ) {
     await this.users.touchLastLogin(user.id);
     const token = await this.tokens.issue(user.id, { method });
     return { ...token, user };

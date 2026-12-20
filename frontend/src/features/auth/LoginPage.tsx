@@ -1,14 +1,15 @@
+import { useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useForm } from 'react-hook-form'
-import { browserSupportsWebAuthn } from '@simplewebauthn/browser'
 import { Fingerprint } from 'lucide-react'
+import { useForm } from 'react-hook-form'
 import { Link } from 'react-router'
 import { z } from 'zod'
 import { FormError, FormField } from '@/components/FormField'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { deviceErrorMessage, deviceName, isDeviceError, usePasskeyStep } from '@/features/security/api'
 import { errorMessage } from '@/lib/api'
-import { isCancelled, passkeyError, usePasskeyLogin } from '@/features/security/api'
+import type { PasskeyStep } from '@/types/api'
 import { useLogin } from './api'
 import { AuthCard, AuthLayout } from './AuthLayout'
 
@@ -20,13 +21,29 @@ type FormValues = z.infer<typeof schema>
 
 export function LoginPage() {
   const login = useLogin()
-  const passkey = usePasskeyLogin()
-  const passkeyFailed = passkey.isError && !isCancelled(passkey.error)
+  const [step, setStep] = useState<PasskeyStep | null>(null)
   const form = useForm<FormValues>({ resolver: zodResolver(schema) })
   const { errors } = form.formState
 
   // Al guardar la sesión, GuestOnly lleva a la página que se quería abrir.
-  const onSubmit = form.handleSubmit((values) => login.mutate(values))
+  // Si el usuario tiene passkey obligatoria, falta el segundo paso.
+  const onSubmit = form.handleSubmit((values) =>
+    login.mutate(values, { onSuccess: (data) => 'mfa' in data && setStep(data) }),
+  )
+
+  if (step)
+    return (
+      <AuthLayout>
+        <PasskeyStepCard
+          key={step.challengeId}
+          step={step}
+          onRestart={() => {
+            setStep(null)
+            login.reset()
+          }}
+        />
+      </AuthLayout>
+    )
 
   return (
     <AuthLayout>
@@ -41,17 +58,6 @@ export function LoginPage() {
         <Button type="submit" size="lg" className="w-full" disabled={login.isPending}>
           {login.isPending ? 'Ingresando…' : 'Ingresar'}
         </Button>
-        {browserSupportsWebAuthn() && (
-          <>
-            <div className="flex items-center gap-3 text-[13px] text-muted-foreground">
-              <span className="h-px flex-1 bg-border" /> o <span className="h-px flex-1 bg-border" />
-            </div>
-            <Button type="button" variant="outline" size="lg" className="w-full" disabled={passkey.isPending} onClick={() => passkey.mutate()}>
-              <Fingerprint /> {passkey.isPending ? 'Esperando al dispositivo…' : 'Entrar con passkey'}
-            </Button>
-            <FormError message={passkeyFailed ? passkeyError(passkey.error, errorMessage) : null} />
-          </>
-        )}
         <div className="flex items-center justify-center gap-1 text-[13px] text-muted-foreground">
           ¿No tienes cuenta?
           <Link to="/register" className="font-semibold text-brand hover:underline">
@@ -60,5 +66,53 @@ export function LoginPage() {
         </div>
       </AuthCard>
     </AuthLayout>
+  )
+}
+
+/** Segundo paso: confirmar con una passkey o crear la primera. */
+function PasskeyStepCard({ step, onRestart }: { step: PasskeyStep; onRestart: () => void }) {
+  const verify = usePasskeyStep()
+  const [name, setName] = useState(deviceName)
+  const enroll = step.mfa === 'enroll'
+  // Si falló en el dispositivo, se puede reintentar. Si falló en el servidor, el reto ya se usó.
+  const deviceFailed = verify.isError && isDeviceError(verify.error)
+  const serverFailed = verify.isError && !deviceFailed
+
+  const onSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (serverFailed) return onRestart()
+    if (enroll && !name.trim()) return
+    verify.mutate({ step, name: name.trim() })
+  }
+
+  return (
+    <AuthCard
+      title={enroll ? 'Crea tu passkey' : 'Confirma con tu passkey'}
+      subtitle={
+        enroll
+          ? 'Tu administrador activó la verificación con passkey. Créala una vez en este dispositivo y desde ahí, después de la contraseña, solo confirmas con la huella, la cara o el PIN.'
+          : 'Usa la huella, la cara o el PIN de tu dispositivo para terminar de ingresar.'
+      }
+      onSubmit={onSubmit}
+    >
+      {enroll && !serverFailed && (
+        <FormField label="Nombre del dispositivo" htmlFor="passkey-name">
+          <Input id="passkey-name" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="Ej. Portátil de la oficina" />
+        </FormField>
+      )}
+      <FormError message={deviceFailed ? deviceErrorMessage(verify.error) : serverFailed ? errorMessage(verify.error) : null} />
+      <Button type="submit" size="lg" className="w-full" disabled={verify.isPending || (enroll && !name.trim())}>
+        {!serverFailed && <Fingerprint />}
+        {verify.isPending ? 'Esperando al dispositivo…' : serverFailed ? 'Volver a ingresar' : enroll ? 'Crear passkey' : 'Verificar con passkey'}
+      </Button>
+      {!serverFailed && (
+        <Button type="button" variant="ghost" className="w-full" onClick={onRestart}>
+          Volver
+        </Button>
+      )}
+      {!enroll && (
+        <p className="text-center text-[13px] text-muted-foreground">¿Perdiste tu dispositivo? Pide a un administrador que revoque su passkey.</p>
+      )}
+    </AuthCard>
   )
 }

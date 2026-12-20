@@ -1,13 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { startAuthentication, startRegistration, type PublicKeyCredentialCreationOptionsJSON, type PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/browser'
+import {
+  startAuthentication,
+  startRegistration,
+  type PublicKeyCredentialCreationOptionsJSON,
+  type PublicKeyCredentialRequestOptionsJSON,
+} from '@simplewebauthn/browser'
+import { AxiosError } from 'axios'
 import { api } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth.store'
-import type { LoginResponse, Passkey } from '@/types/api'
-
-interface Challenge<T> {
-  challengeId: string
-  options: T
-}
+import type { LoginResponse, Passkey, PasskeyStep } from '@/types/api'
 
 export function usePasskeys() {
   return useQuery({
@@ -16,48 +17,60 @@ export function usePasskeys() {
   })
 }
 
-/** Pide el reto, el dispositivo lo firma (huella, cara o PIN) y se guarda la passkey. */
+/** Agregar otra passkey: el servidor da el reto, el dispositivo lo firma y se guarda. */
 export function useAddPasskey() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (name: string) => {
-      const { data } = await api.post<Challenge<PublicKeyCredentialCreationOptionsJSON>>('/passkeys/register/options')
+      const { data } = await api.post<{ challengeId: string; options: PublicKeyCredentialCreationOptionsJSON }>('/passkeys/options')
       const response = await startRegistration({ optionsJSON: data.options })
-      return (await api.post<Passkey>('/passkeys/register', { challengeId: data.challengeId, name, response })).data
+      return (await api.post<Passkey>('/passkeys', { challengeId: data.challengeId, name, response })).data
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['passkeys'] }),
   })
 }
 
-export function useRemovePasskey() {
+/** Passkeys de un usuario, para el administrador. */
+export function useUserPasskeys(userId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['passkeys', 'user', userId],
+    enabled,
+    queryFn: async () => (await api.get<Passkey[]>(`/passkeys/users/${userId}`)).data,
+  })
+}
+
+export function useRevokePasskey(userId: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (id: string) => api.delete(`/passkeys/${id}`),
+    mutationFn: (id: string) => api.delete(`/passkeys/users/${userId}/${id}`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['passkeys'] }),
   })
 }
 
-/** Entrar sin contraseña: el dispositivo muestra las passkeys que tiene para este sitio. */
-export function usePasskeyLogin() {
+/** Segundo paso del login: usar una passkey o, si no tiene, crear la primera. */
+export function usePasskeyStep() {
   return useMutation({
-    mutationFn: async () => {
-      const { data } = await api.post<Challenge<PublicKeyCredentialRequestOptionsJSON>>('/passkeys/login/options')
-      const response = await startAuthentication({ optionsJSON: data.options })
-      return (await api.post<LoginResponse>('/passkeys/login', { challengeId: data.challengeId, response })).data
+    mutationFn: async ({ step, name }: { step: PasskeyStep; name: string }) => {
+      if (step.mfa === 'passkey') {
+        const response = await startAuthentication({ optionsJSON: step.options as PublicKeyCredentialRequestOptionsJSON })
+        return (await api.post<LoginResponse>('/auth/login/passkey', { challengeId: step.challengeId, response })).data
+      }
+      const response = await startRegistration({ optionsJSON: step.options as PublicKeyCredentialCreationOptionsJSON })
+      return (await api.post<LoginResponse>('/auth/login/passkey/enroll', { challengeId: step.challengeId, name, response })).data
     },
     onSuccess: ({ accessToken }) => useAuthStore.getState().setToken(accessToken),
   })
 }
 
-/** El usuario cerró la ventana del dispositivo: no es un error que haya que mostrar. */
-export const isCancelled = (error: unknown) =>
-  error instanceof Error && (error.name === 'NotAllowedError' || error.name === 'AbortError')
+/** El usuario cerró la ventana del dispositivo o no eligió nada: el reto sigue sirviendo. */
+export const isDeviceError = (error: unknown) => !(error instanceof AxiosError)
 
-/** Mensaje para errores del dispositivo; los del servidor van con errorMessage. */
-export function passkeyError(error: unknown, fallback: (e: unknown) => string) {
-  if (error instanceof Error && error.name === 'InvalidStateError') return 'Este dispositivo ya tiene una passkey de tu usuario.'
-  if (error instanceof Error && error.name === 'SecurityError') return 'Las passkeys solo funcionan en la dirección oficial del CRM.'
-  return fallback(error)
+/** Mensaje para los errores del dispositivo (los del servidor van con errorMessage). */
+export function deviceErrorMessage(error: unknown) {
+  const name = error instanceof Error ? error.name : ''
+  if (name === 'InvalidStateError') return 'Este dispositivo ya tiene una passkey de tu usuario.'
+  if (name === 'SecurityError') return 'Las passkeys solo funcionan en la dirección oficial del CRM.'
+  return 'No se completó la verificación en el dispositivo. Inténtalo de nuevo.'
 }
 
 /** Nombre sugerido según el dispositivo, ej. "iPhone". */

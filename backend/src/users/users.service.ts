@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -132,6 +133,17 @@ export class UsersService {
     if (dto.name !== undefined) changes.name = dto.name;
     if (dto.email !== undefined) changes.email = dto.email.toLowerCase().trim();
     if (dto.isActive !== undefined) changes.isActive = dto.isActive;
+    if (dto.passkeyRequired !== undefined) {
+      if (me.role !== 'admin')
+        throw new ForbiddenException(
+          'Solo un administrador puede activar la passkey',
+        );
+      if (before.type === 'integration')
+        throw new BadRequestException(
+          'Las API Keys no usan passkey: no inician sesión',
+        );
+      changes.passkeyRequired = dto.passkeyRequired;
+    }
 
     if (before.type === 'integration') {
       // Un usuario de integración siempre conserva su rol; solo se ajustan sus permisos.

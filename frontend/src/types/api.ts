@@ -49,6 +49,8 @@ export interface User extends Audited {
   type: 'standard' | 'integration'
   isActive: boolean
   lastLoginAt: string | null
+  /** Después de la contraseña debe confirmar con una passkey. */
+  passkeyRequired: boolean
 }
 
 /** Tipo de documento de una empresa o persona, tal como se imprime. */
@@ -105,6 +107,13 @@ export interface Passkey {
   backedUp: boolean
   lastUsedAt: string | null
   createdAt: string
+}
+
+/** Lo que devuelve el login cuando falta confirmar con passkey. */
+export interface PasskeyStep {
+  mfa: 'enroll' | 'passkey'
+  challengeId: string
+  options: unknown
 }
 
 export interface LoginResponse {

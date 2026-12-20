@@ -38,4 +38,9 @@ export class UpdateUserDto {
   @OptionalNotNull()
   @IsBoolean()
   isActive?: boolean;
+
+  /** Pedir passkey después de la contraseña. Solo administradores. */
+  @OptionalNotNull()
+  @IsBoolean()
+  passkeyRequired?: boolean;
 }

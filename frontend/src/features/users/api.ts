@@ -20,6 +20,7 @@ export type UpdateUserInput = Partial<{
   role: Role
   permissions: Permissions
   isActive: boolean
+  passkeyRequired: boolean
 }>
 
 export function useUsers(query: UsersQuery) {

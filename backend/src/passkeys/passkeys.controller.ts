@@ -7,76 +7,61 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
-  UseGuards,
 } from '@nestjs/common';
-import { Authenticate, Public } from '@nestjs/authentication';
+import { Authenticate } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
-import { Throttle } from '@nestjs/throttler';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuth } from '../auth/jwt-auth.provider.js';
-import { ClientThrottlerGuard } from '../common/guards/client-throttler.guard.js';
-import { LoginPasskeyDto, RegisterPasskeyDto } from './dto/passkey.dto.js';
+import { AdminOnly } from '../common/permissions/require-permission.decorator.js';
+import { NewPasskeyDto } from './dto/passkey.dto.js';
 import { PasskeysService } from './passkeys.service.js';
 
 /**
- * Entrar sin contraseña con huella, cara o PIN del dispositivo.
- * Crear y quitar passkeys exige sesión de usuario (JWT): una API Key no puede.
+ * Passkeys del segundo paso del login. Solo con sesión de usuario (JWT): una API Key no puede.
+ * El login con passkey está en /auth/login/passkey.
  */
 @ApiTags('Passkeys')
+@ApiBearerAuth()
+@Authenticate({ providers: [JwtAuth] })
 @Controller('passkeys')
 export class PasskeysController {
   constructor(private readonly passkeys: PasskeysService) {}
 
   @Get()
-  @ApiBearerAuth()
-  @Authenticate({ providers: [JwtAuth] })
   @Can.Anyone()
   findMine() {
     return this.passkeys.findMine();
   }
 
-  @Post('register/options')
-  @ApiBearerAuth()
-  @Authenticate({ providers: [JwtAuth] })
+  /** Agregar otra passkey (otro dispositivo): paso 1, el reto. */
+  @Post('options')
   @Can.Anyone()
   @HttpCode(200)
-  registrationOptions() {
-    return this.passkeys.registrationOptions();
+  addOptions() {
+    return this.passkeys.addOptions();
   }
 
-  @Post('register')
-  @ApiBearerAuth()
-  @Authenticate({ providers: [JwtAuth] })
+  /** Paso 2: guarda la passkey. */
+  @Post()
   @Can.Anyone()
-  register(@Body() dto: RegisterPasskeyDto) {
-    return this.passkeys.register(dto);
+  add(@Body() dto: NewPasskeyDto) {
+    return this.passkeys.add(dto);
   }
 
-  @Delete(':id')
-  @ApiBearerAuth()
-  @Authenticate({ providers: [JwtAuth] })
-  @Can.Anyone()
+  @Get('users/:userId')
+  @AdminOnly()
+  findForUser(@Param('userId', ParseUUIDPipe) userId: string) {
+    return this.passkeys.findForUser(userId);
+  }
+
+  /** Revocar (ej. perdió el dispositivo). Sin passkeys, creará una nueva al entrar. */
+  @Delete('users/:userId/:id')
+  @AdminOnly()
   @HttpCode(204)
-  async remove(@Param('id', ParseUUIDPipe) id: string) {
-    await this.passkeys.remove(id);
-  }
-
-  /** Máximo 10 por minuto por IP, como el login con contraseña. */
-  @Post('login/options')
-  @Public()
-  @HttpCode(200)
-  @UseGuards(ClientThrottlerGuard)
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
-  loginOptions() {
-    return this.passkeys.loginOptions();
-  }
-
-  @Post('login')
-  @Public()
-  @HttpCode(200)
-  @UseGuards(ClientThrottlerGuard)
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
-  login(@Body() dto: LoginPasskeyDto) {
-    return this.passkeys.login(dto);
+  async revoke(
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    await this.passkeys.revoke(userId, id);
   }
 }
