@@ -31,6 +31,7 @@ import { QuoteTemplatePage } from '@/features/quote-templates/QuoteTemplatePage'
 import { QuoteTemplatesPage } from '@/features/quote-templates/QuoteTemplatesPage'
 import { QuoteDetailPage } from '@/features/quotes/QuoteDetailPage'
 import { QuotesPage } from '@/features/quotes/QuotesPage'
+import { SecurityPage } from '@/features/security/SecurityPage'
 import { TaskDetailPage } from '@/features/tasks/TaskDetailPage'
 import { TasksPage } from '@/features/tasks/TasksPage'
 import { UserDetailPage } from '@/features/users/UserDetailPage'
@@ -102,6 +103,7 @@ export const router = createBrowserRouter([
           { path: 'quote-templates/new', element: <AdminOnly><QuoteTemplatePage /></AdminOnly> },
           { path: 'quote-templates/:id', element: <AdminOnly><QuoteTemplatePage /></AdminOnly> },
           { path: 'connections', element: <ConnectionsPage /> },
+          { path: 'security', element: <SecurityPage /> },
           { path: 'api-keys', element: <AdminOnly><ApiKeysPage /></AdminOnly> },
           ...WITH_HISTORY.map((module) => ({
             path: `${module}/:id/history`,

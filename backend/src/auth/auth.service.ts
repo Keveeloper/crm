@@ -85,9 +85,10 @@ export class AuthService {
     await this.users.setPassword(user.id, dto.newPassword);
   }
 
-  private async signIn(user: User) {
+  /** Entrega la sesión del usuario. La usan el login con contraseña y el de passkey. */
+  async signIn(user: User, method: 'password' | 'passkey' = 'password') {
     await this.users.touchLastLogin(user.id);
-    const token = await this.tokens.issue(user.id, { method: 'password' });
+    const token = await this.tokens.issue(user.id, { method });
     return { ...token, user };
   }
 }

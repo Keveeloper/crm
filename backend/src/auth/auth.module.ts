@@ -10,5 +10,6 @@ import { JwtAuth } from './jwt-auth.provider.js';
   imports: [UsersModule, OrganizationsModule, HistoryModule],
   controllers: [AuthController],
   providers: [AuthService, JwtAuth],
+  exports: [AuthService],
 })
 export class AuthModule {}

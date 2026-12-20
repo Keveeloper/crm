@@ -99,6 +99,14 @@ export interface ApiKey {
   createdAt: string
 }
 
+export interface Passkey {
+  id: string
+  name: string
+  backedUp: boolean
+  lastUsedAt: string | null
+  createdAt: string
+}
+
 export interface LoginResponse {
   accessToken: string
   expiresIn: number
