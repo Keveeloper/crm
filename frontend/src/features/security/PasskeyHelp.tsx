@@ -52,7 +52,11 @@ export function ConfirmPasskeyHelp() {
           cámara del celular. El Bluetooth del computador debe estar encendido.
         </p>
       )}
-      <p>Si sigue fallando, prueba con otro navegador. Si perdiste el dispositivo, pide a un administrador que revoque su passkey.</p>
+      <p>
+        Si creaste tu passkey en otro navegador (por ejemplo Edge o Chrome), ingresa desde ese navegador: algunos la guardan solo
+        para ellos.
+      </p>
+      <p>Si perdiste el dispositivo, pide a un administrador que revoque su passkey.</p>
     </div>
   )
 }
