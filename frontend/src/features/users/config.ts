@@ -7,12 +7,13 @@ export const USER_FIELD_LABELS: Record<string, string> = {
   role: 'Rol',
   permissions: 'Permisos',
   isActive: 'Activo',
+  passkeyRequired: 'Passkey obligatoria',
 }
 
 export function formatUserHistory(field: string, value: string | null) {
   if (value === null) return null
   if (field === 'role') return ROLE_LABELS[value as Role] ?? value
-  if (field === 'isActive') return value === 'true' ? 'Sí' : 'No'
+  if (field === 'isActive' || field === 'passkeyRequired') return value === 'true' ? 'Sí' : 'No'
   if (field === 'permissions') {
     // Resumen legible: en qué módulos puede editar y eliminar.
     const perms = JSON.parse(value) as Permissions

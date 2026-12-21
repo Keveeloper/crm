@@ -19,6 +19,8 @@ import { Quote } from '../quotes/quote.entity.js';
 import { FieldHistory } from '../history/field-history.entity.js';
 import { AppConnection } from '../oauth/app-connection.entity.js';
 import { OAuthClient } from '../oauth/oauth-client.entity.js';
+import { PasskeyChallenge } from '../passkeys/passkey-challenge.entity.js';
+import { Passkey } from '../passkeys/passkey.entity.js';
 import { Organization } from '../organizations/organization.entity.js';
 import { User } from '../users/user.entity.js';
 
@@ -45,6 +47,8 @@ export const ENTITIES = [
   SupportCase,
   OAuthClient,
   AppConnection,
+  Passkey,
+  PasskeyChallenge,
 ];
 
 const migrationsGlob = `${import.meta.dirname.replace(/\\/g, '/')}/migrations/*.js`;

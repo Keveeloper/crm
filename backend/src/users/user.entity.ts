@@ -34,6 +34,10 @@ export class User extends AuditedEntity {
   @Column({ type: 'timestamptz', nullable: true })
   lastLoginAt: Date | null;
 
+  /** Después de la contraseña debe confirmar con una passkey (MFA). Lo activa un administrador. */
+  @Column({ default: false })
+  passkeyRequired: boolean;
+
   /** No se guarda: aplicación conectada (ej. "Claude") que actúa por el usuario en esta petición. */
   via?: string;
 }

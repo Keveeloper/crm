@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BookOpen, Building2, KeyRound, LayoutTemplate, LogOut, Menu, Sparkles, Users } from 'lucide-react'
+import { BookOpen, Building2, Fingerprint, KeyRound, LayoutTemplate, LogOut, Menu, Sparkles, Users } from 'lucide-react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import {
@@ -112,6 +112,9 @@ export function AppLayout() {
                   <KeyRound className="size-4" /> API Keys
                 </DropdownMenuItem>
               )}
+              <DropdownMenuItem className="gap-2.5 px-4 py-3" onClick={() => navigate('/security')}>
+                <Fingerprint className="size-4" /> Seguridad y passkeys
+              </DropdownMenuItem>
               <DropdownMenuItem className="gap-2.5 px-4 py-3" onClick={() => navigate('/connections')}>
                 <Sparkles className="size-4" /> Conectar asistentes de IA
               </DropdownMenuItem>
