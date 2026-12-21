@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Fingerprint } from 'lucide-react'
 import { useForm } from 'react-hook-form'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { z } from 'zod'
 import { FormError, FormField } from '@/components/FormField'
 import { Button } from '@/components/ui/button'
@@ -23,7 +23,9 @@ type FormValues = z.infer<typeof schema>
 export function LoginPage() {
   const login = useLogin()
   const [step, setStep] = useState<PasskeyStep | null>(null)
-  const form = useForm<FormValues>({ resolver: zodResolver(schema) })
+  // Al crear la contraseña desde el correo, llega con el correo ya escrito y un aviso.
+  const state = useLocation().state as { email?: string; notice?: string } | null
+  const form = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: { email: state?.email ?? '' } })
   const { errors } = form.formState
 
   // Al guardar la sesión, GuestOnly lleva a la página que se quería abrir.
@@ -49,6 +51,9 @@ export function LoginPage() {
   return (
     <AuthLayout>
       <AuthCard title="Inicia sesión" subtitle="Ingresa con tu correo y contraseña." onSubmit={onSubmit}>
+        {state?.notice && !login.isError && (
+          <p className="rounded-[10px] bg-success-soft px-3 py-2.5 text-[13px] font-semibold text-success">{state.notice}</p>
+        )}
         <FormField label="Correo electrónico" htmlFor="email" error={errors.email?.message}>
           <Input id="email" type="email" autoComplete="email" placeholder="tu@empresa.com" {...form.register('email')} />
         </FormField>
@@ -59,6 +64,7 @@ export function LoginPage() {
         <Button type="submit" size="lg" className="w-full" disabled={login.isPending}>
           {login.isPending ? 'Ingresando…' : 'Ingresar'}
         </Button>
+        <p className="text-center text-[13px] text-muted-foreground">¿Olvidaste tu contraseña? Pide a un administrador que la restablezca.</p>
         <div className="flex items-center justify-center gap-1 text-[13px] text-muted-foreground">
           ¿No tienes cuenta?
           <Link to="/register" className="font-semibold text-brand hover:underline">

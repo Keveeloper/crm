@@ -49,8 +49,18 @@ export interface User extends Audited {
   type: 'standard' | 'integration'
   isActive: boolean
   lastLoginAt: string | null
+  /** Cuándo creó su contraseña. Null: falta crearla (invitación o restablecimiento pendiente). */
+  passwordSetAt: string | null
   /** Después de la contraseña debe confirmar con una passkey. */
   passkeyRequired: boolean
+}
+
+/** Enlace del correo para crear la contraseña. */
+export interface PasswordLinkInfo {
+  purpose: 'invite' | 'reset'
+  name: string
+  email: string
+  organization: string
 }
 
 /** Tipo de documento de una empresa o persona, tal como se imprime. */

@@ -4,6 +4,7 @@ import { AccountsPage } from '@/features/accounts/AccountsPage'
 import { ApiKeysPage } from '@/features/api-keys/ApiKeysPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RegisterPage } from '@/features/auth/RegisterPage'
+import { SetPasswordPage } from '@/features/auth/SetPasswordPage'
 import { AdminOnly, Guard, GuestOnly, RequireAuth } from '@/features/auth/RequireAuth'
 import { EventDetailPage } from '@/features/calendar/EventDetailPage'
 import { LazyCalendarPage } from '@/features/calendar/LazyCalendarPage'
@@ -57,6 +58,8 @@ const WITH_HISTORY: AppModuleKey[] = [
 ]
 
 export const router = createBrowserRouter([
+  // Desde el correo: sirve con o sin sesión abierta.
+  { path: '/set-password', element: <SetPasswordPage /> },
   {
     element: <GuestOnly />,
     children: [

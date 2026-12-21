@@ -25,9 +25,11 @@ export class CreateUserDto {
   @MaxLength(180)
   email: string;
 
+  /** Opcional: sin contraseña, el usuario recibe un correo para crearla (lo normal). */
+  @IsOptional()
   @IsString()
   @Length(8, 100)
-  password: string;
+  password?: string;
 
   @IsIn(USER_ROLES)
   role: Role;

@@ -56,6 +56,7 @@ export class AuthService {
         name: dto.name,
         email: dto.email,
         passwordHash: await this.passwordHasher.hash(dto.password),
+        passwordSetAt: new Date(),
         role: 'admin',
         permissions: permissionsForRole('admin'),
       });

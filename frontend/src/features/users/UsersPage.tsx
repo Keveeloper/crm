@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { TableSkeleton } from '@/components/skeletons'
 import { ROLE_LABELS, fmtDateTime, initials } from '@/lib/format'
 import { useCan } from '@/stores/auth.store'
-import { useUsers } from './api'
+import { passwordStatus, useUsers } from './api'
 import { NewUserDialog } from './NewUserDialog'
 
 export function UsersPage() {
@@ -78,7 +78,17 @@ export function UsersPage() {
                 <TableCell>
                   <Tag>{ROLE_LABELS[u.role]}</Tag>
                 </TableCell>
-                <TableCell>{u.isActive ? <Tag color="green">Activo</Tag> : <Tag color="gray">Inactivo</Tag>}</TableCell>
+                <TableCell>
+                  {!u.isActive ? (
+                    <Tag color="gray">Inactivo</Tag>
+                  ) : passwordStatus(u) === 'invite' ? (
+                    <Tag color="orange">Invitación pendiente</Tag>
+                  ) : passwordStatus(u) === 'reset' ? (
+                    <Tag color="orange">Contraseña pendiente</Tag>
+                  ) : (
+                    <Tag color="green">Activo</Tag>
+                  )}
+                </TableCell>
                 <TableCell className="text-muted-foreground">{fmtDateTime(u.lastLoginAt)}</TableCell>
               </TableRow>
             ))}
