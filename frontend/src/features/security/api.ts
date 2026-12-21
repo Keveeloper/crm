@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  platformAuthenticatorIsAvailable,
   startAuthentication,
   startRegistration,
   type PublicKeyCredentialCreationOptionsJSON,
@@ -9,6 +10,24 @@ import { AxiosError } from 'axios'
 import { api } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth.store'
 import type { LoginResponse, Passkey, PasskeyStep } from '@/types/api'
+
+/** ¿Este equipo guarda passkeys él mismo (Windows Hello, Face ID, Touch ID, bloqueo de Android)? */
+export function useLocalPasskey() {
+  return useQuery({ queryKey: ['passkeys', 'local'], queryFn: platformAuthenticatorIsAvailable, staleTime: Infinity })
+}
+
+/**
+ * Pide al navegador que use directamente el PIN, la huella o la cara de este equipo,
+ * sin mostrar primero el menú de celular por QR o llave USB.
+ */
+function onThisDevice(options: PublicKeyCredentialCreationOptionsJSON, local: boolean): PublicKeyCredentialCreationOptionsJSON {
+  if (!local) return options
+  return {
+    ...options,
+    authenticatorSelection: { ...options.authenticatorSelection, authenticatorAttachment: 'platform' },
+    hints: ['client-device'],
+  }
+}
 
 export function usePasskeys() {
   return useQuery({
@@ -21,9 +40,9 @@ export function usePasskeys() {
 export function useAddPasskey() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (name: string) => {
+    mutationFn: async ({ name, local }: { name: string; local: boolean }) => {
       const { data } = await api.post<{ challengeId: string; options: PublicKeyCredentialCreationOptionsJSON }>('/passkeys/options')
-      const response = await startRegistration({ optionsJSON: data.options })
+      const response = await startRegistration({ optionsJSON: onThisDevice(data.options, local) })
       return (await api.post<Passkey>('/passkeys', { challengeId: data.challengeId, name, response })).data
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['passkeys'] }),
@@ -50,12 +69,14 @@ export function useRevokePasskey(userId: string) {
 /** Segundo paso del login: usar una passkey o, si no tiene, crear la primera. */
 export function usePasskeyStep() {
   return useMutation({
-    mutationFn: async ({ step, name }: { step: PasskeyStep; name: string }) => {
+    mutationFn: async ({ step, name, local }: { step: PasskeyStep; name: string; local: boolean }) => {
       if (step.mfa === 'passkey') {
         const response = await startAuthentication({ optionsJSON: step.options as PublicKeyCredentialRequestOptionsJSON })
         return (await api.post<LoginResponse>('/auth/login/passkey', { challengeId: step.challengeId, response })).data
       }
-      const response = await startRegistration({ optionsJSON: step.options as PublicKeyCredentialCreationOptionsJSON })
+      const response = await startRegistration({
+        optionsJSON: onThisDevice(step.options as PublicKeyCredentialCreationOptionsJSON, local),
+      })
       return (await api.post<LoginResponse>('/auth/login/passkey/enroll', { challengeId: step.challengeId, name, response })).data
     },
     onSuccess: ({ accessToken }) => useAuthStore.getState().setToken(accessToken),
@@ -70,7 +91,18 @@ export function deviceErrorMessage(error: unknown) {
   const name = error instanceof Error ? error.name : ''
   if (name === 'InvalidStateError') return 'Este dispositivo ya tiene una passkey de tu usuario.'
   if (name === 'SecurityError') return 'Las passkeys solo funcionan en la dirección oficial del CRM.'
-  return 'No se completó la verificación en el dispositivo. Inténtalo de nuevo.'
+  return 'No se completó la verificación en el dispositivo.'
+}
+
+export type DeviceOs = 'windows' | 'mac' | 'iphone' | 'android' | 'other'
+
+export function deviceOs(): DeviceOs {
+  const ua = navigator.userAgent
+  if (/iPhone|iPad/.test(ua)) return 'iphone'
+  if (/Android/.test(ua)) return 'android'
+  if (/Windows/.test(ua)) return 'windows'
+  if (/Mac OS X/.test(ua)) return 'mac'
+  return 'other'
 }
 
 /** Nombre sugerido según el dispositivo, ej. "iPhone". */
