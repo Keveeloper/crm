@@ -7,7 +7,8 @@ import { z } from 'zod'
 import { FormError, FormField } from '@/components/FormField'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { deviceErrorMessage, deviceName, isDeviceError, usePasskeyStep } from '@/features/security/api'
+import { deviceErrorMessage, deviceName, isDeviceError, useLocalPasskey, usePasskeyStep } from '@/features/security/api'
+import { ConfirmPasskeyHelp, CreatePasskeyHelp } from '@/features/security/PasskeyHelp'
 import { errorMessage } from '@/lib/api'
 import type { PasskeyStep } from '@/types/api'
 import { useLogin } from './api'
@@ -72,18 +73,25 @@ export function LoginPage() {
 /** Segundo paso: confirmar con una passkey o crear la primera. */
 function PasskeyStepCard({ step, onRestart }: { step: PasskeyStep; onRestart: () => void }) {
   const verify = usePasskeyStep()
+  const localQuery = useLocalPasskey()
   const [name, setName] = useState(deviceName)
   const enroll = step.mfa === 'enroll'
+  // Sin Windows Hello, Face ID o similar, se explica antes de intentar y el navegador ofrece celular o llave USB.
+  const local = localQuery.data === true
   // Si falló en el dispositivo, se puede reintentar. Si falló en el servidor, el reto ya se usó.
   const deviceFailed = verify.isError && isDeviceError(verify.error)
   const serverFailed = verify.isError && !deviceFailed
 
+  const run = (useLocal: boolean) => {
+    if (enroll && !name.trim()) return
+    verify.mutate({ step, name: name.trim(), local: useLocal })
+  }
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     if (serverFailed) return onRestart()
-    if (enroll && !name.trim()) return
-    verify.mutate({ step, name: name.trim() })
+    run(local)
   }
+  const showCreateHelp = enroll && !serverFailed && (deviceFailed || localQuery.data === false)
 
   return (
     <AuthCard
@@ -101,16 +109,33 @@ function PasskeyStepCard({ step, onRestart }: { step: PasskeyStep; onRestart: ()
         </FormField>
       )}
       <FormError message={deviceFailed ? deviceErrorMessage(verify.error) : serverFailed ? errorMessage(verify.error) : null} />
-      <Button type="submit" size="lg" className="w-full" disabled={verify.isPending || (enroll && !name.trim())}>
+      <Button
+        type="submit"
+        size="lg"
+        className="w-full"
+        disabled={verify.isPending || localQuery.isPending || (enroll && !name.trim())}
+      >
         {!serverFailed && <Fingerprint />}
-        {verify.isPending ? 'Esperando al dispositivo…' : serverFailed ? 'Volver a ingresar' : enroll ? 'Crear passkey' : 'Verificar con passkey'}
+        {verify.isPending
+          ? 'Esperando al dispositivo…'
+          : serverFailed
+            ? 'Volver a ingresar'
+            : deviceFailed
+              ? 'Intentar de nuevo'
+              : enroll
+                ? 'Crear passkey'
+                : 'Verificar con passkey'}
       </Button>
+      {showCreateHelp && (
+        <CreatePasskeyHelp onUseOther={local ? () => run(false) : undefined} disabled={verify.isPending || !name.trim()} />
+      )}
+      {!enroll && deviceFailed && <ConfirmPasskeyHelp />}
       {!serverFailed && (
         <Button type="button" variant="ghost" className="w-full" onClick={onRestart}>
           Volver
         </Button>
       )}
-      {!enroll && (
+      {!enroll && !deviceFailed && (
         <p className="text-center text-[13px] text-muted-foreground">¿Perdiste tu dispositivo? Pide a un administrador que revoque su passkey.</p>
       )}
     </AuthCard>

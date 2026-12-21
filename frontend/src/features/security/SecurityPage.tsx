@@ -11,7 +11,8 @@ import { ListSkeleton } from '@/components/skeletons'
 import { errorMessage } from '@/lib/api'
 import { fmtDateTime } from '@/lib/format'
 import { useAuthStore } from '@/stores/auth.store'
-import { deviceErrorMessage, deviceName, isDeviceError, useAddPasskey, usePasskeys } from './api'
+import { deviceErrorMessage, deviceName, deviceOs, isDeviceError, useAddPasskey, useLocalPasskey, usePasskeys } from './api'
+import { CreatePasskeyHelp } from './PasskeyHelp'
 
 /** Mis passkeys: con cuáles dispositivos confirmo el ingreso. */
 export function SecurityPage() {
@@ -64,18 +65,34 @@ export function SecurityPage() {
 
 function AddPasskeyDialog({ onClose }: { onClose: () => void }) {
   const add = useAddPasskey()
+  const localQuery = useLocalPasskey()
+  const local = localQuery.data === true
+  const desktop = deviceOs() !== 'iphone' && deviceOs() !== 'android'
   const [name, setName] = useState(deviceName)
-  const error = add.isError ? (isDeviceError(add.error) ? deviceErrorMessage(add.error) : errorMessage(add.error)) : null
+  const deviceFailed = add.isError && isDeviceError(add.error)
+  const error = add.isError ? (deviceFailed ? deviceErrorMessage(add.error) : errorMessage(add.error)) : null
 
+  const run = (useLocal: boolean, newName = name) => {
+    if (!newName.trim()) return
+    add.mutate(
+      { name: newName.trim(), local: useLocal },
+      {
+        onSuccess: () => {
+          toast.success('Passkey agregada')
+          onClose()
+        },
+      },
+    )
+  }
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!name.trim()) return
-    add.mutate(name.trim(), {
-      onSuccess: () => {
-        toast.success('Passkey agregada')
-        onClose()
-      },
-    })
+    run(local)
+  }
+  // Para el celular por QR, el nombre del computador no sirve.
+  const useOther = () => {
+    const other = name === deviceName() ? 'Mi celular' : name
+    setName(other)
+    run(false, other)
   }
 
   return (
@@ -84,18 +101,31 @@ function AddPasskeyDialog({ onClose }: { onClose: () => void }) {
         <form onSubmit={submit} className="contents">
           <DialogHeader>
             <DialogTitle>Agregar passkey</DialogTitle>
-            <DialogDescription>Ponle un nombre para reconocerla. Luego tu dispositivo te pedirá la huella, la cara o el PIN.</DialogDescription>
+            <DialogDescription>
+              Ponle un nombre para reconocerla. Se guarda en este equipo: te pedirá la huella, la cara o el PIN.
+              {desktop && local && ' Para agregar tu celular, usa el botón de abajo y escanea el código QR.'}
+            </DialogDescription>
           </DialogHeader>
           <FormField label="Nombre" htmlFor="passkey-name">
             <Input id="passkey-name" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="Ej. iPhone de Ana" />
           </FormField>
           <FormError message={error} />
+          {deviceFailed || localQuery.data === false ? (
+            <CreatePasskeyHelp onUseOther={local ? useOther : undefined} disabled={add.isPending} />
+          ) : (
+            desktop &&
+            local && (
+              <Button type="button" variant="outline" disabled={add.isPending} onClick={useOther}>
+                Usar mi celular o una llave USB
+              </Button>
+            )
+          )}
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancelar
             </Button>
-            <Button type="submit" disabled={add.isPending || !name.trim()}>
-              {add.isPending ? 'Esperando al dispositivo…' : 'Continuar'}
+            <Button type="submit" disabled={add.isPending || localQuery.isPending || !name.trim()}>
+              {add.isPending ? 'Esperando al dispositivo…' : deviceFailed ? 'Intentar de nuevo' : 'Continuar'}
             </Button>
           </DialogFooter>
         </form>
