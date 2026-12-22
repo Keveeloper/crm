@@ -10,7 +10,6 @@ export interface UsersQuery {
 export interface CreateUserInput {
   name: string
   email: string
-  password: string
   role: Role
 }
 
@@ -41,8 +40,32 @@ export function useUser(id: string) {
 export function useCreateUser() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (input: CreateUserInput) => (await api.post<User>('/users', input)).data,
+    // Le llega un correo para crear su contraseña; invitationSent dice si salió.
+    mutationFn: async (input: CreateUserInput) => (await api.post<User & { invitationSent?: boolean }>('/users', input)).data,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['users'] }),
+  })
+}
+
+/** Estado de la contraseña: pendiente de invitación, de restablecimiento o creada. */
+export function passwordStatus(user: User): 'invite' | 'reset' | 'set' | null {
+  if (user.type !== 'standard') return null
+  if (user.passwordSetAt) return 'set'
+  return user.lastLoginAt ? 'reset' : 'invite'
+}
+
+export function useResendInvite(id: string) {
+  return useMutation({ mutationFn: () => api.post(`/users/${id}/invitation`) })
+}
+
+/** Solo administradores: envía el enlace y la contraseña actual deja de servir. */
+export function useResetPassword(id: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => api.post(`/users/${id}/password-reset`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] })
+      queryClient.invalidateQueries({ queryKey: ['history', 'users', id] })
+    },
   })
 }
 

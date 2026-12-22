@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { LogMailTransport, MailModule, ResendTransport } from '@nestjs/mail';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthenticationModule, type Duration } from '@nestjs/authentication';
@@ -60,6 +61,23 @@ import { UsersModule } from './users/users.module.js';
     AuthorizationModule.forRoot({ policies: [PermissionPolicy] }),
 
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
+
+    // Correos: con RESEND_API_KEY se envían por Resend; sin ella (en local) el correo
+    // y su enlace se muestran en la consola.
+    MailModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => {
+        const apiKey = config.get<string>('RESEND_API_KEY');
+        return {
+          transport: apiKey
+            ? new ResendTransport({ apiKey })
+            : new LogMailTransport({ body: true }),
+          from:
+            config.get<string>('MAIL_FROM') ||
+            'CRM <no-responder@notificaciones.debugploy.com>',
+        };
+      },
+    }),
 
     OrganizationsModule,
     UsersModule,

@@ -22,6 +22,7 @@ import {
   type Role,
 } from '../common/permissions/permissions.js';
 import { HistoryService } from '../history/history.service.js';
+import { InvitationsService } from '../invitations/invitations.service.js';
 import { CreateUserDto } from './dto/create-user.dto.js';
 import { ListUsersQueryDto } from './dto/list-users-query.dto.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
@@ -51,6 +52,7 @@ export class UsersService {
     private readonly auth: AuthenticationContext,
     private readonly passwordHasher: PasswordHasher,
     private readonly history: HistoryService,
+    private readonly invitations: InvitationsService,
   ) {}
 
   // ---------- CRUD (siempre dentro de la organización del usuario actual) ----------
@@ -105,7 +107,10 @@ export class UsersService {
     return user;
   }
 
-  async create(dto: CreateUserDto): Promise<User> {
+  /** Sin contraseña, le llega un correo para crearla: `invitationSent` dice si salió. */
+  async create(
+    dto: CreateUserDto,
+  ): Promise<User & { invitationSent?: boolean }> {
     const me = this.auth.requireUser();
     const permissions =
       dto.role === 'custom' && dto.permissions
@@ -115,14 +120,19 @@ export class UsersService {
       organizationId: me.organizationId,
       name: dto.name,
       email: dto.email,
-      passwordHash: await this.passwordHasher.hash(dto.password),
+      passwordHash: dto.password
+        ? await this.passwordHasher.hash(dto.password)
+        : null,
+      passwordSetAt: dto.password ? new Date() : null,
       role: dto.role,
       permissions,
       createdById: me.id,
       updatedById: me.id,
     });
     await this.history.recordCreated(ENTITY, user);
-    return this.findOne(user.id);
+    if (dto.password) return this.findOne(user.id);
+    const invitationSent = await this.invitations.invite(user);
+    return { ...(await this.findOne(user.id)), invitationSent };
   }
 
   async update(id: string, dto: UpdateUserDto): Promise<User> {
@@ -253,7 +263,10 @@ export class UsersService {
   async setPassword(id: string, password: string) {
     await this.repo.update(
       { id },
-      { passwordHash: await this.passwordHasher.hash(password) },
+      {
+        passwordHash: await this.passwordHasher.hash(password),
+        passwordSetAt: new Date(),
+      },
     );
   }
 

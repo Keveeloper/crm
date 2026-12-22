@@ -34,6 +34,10 @@ export class User extends AuditedEntity {
   @Column({ type: 'timestamptz', nullable: true })
   lastLoginAt: Date | null;
 
+  /** Cuándo creó su contraseña. Null: invitación pendiente o contraseña restablecida sin crear la nueva. */
+  @Column({ type: 'timestamptz', nullable: true })
+  passwordSetAt: Date | null;
+
   /** Después de la contraseña debe confirmar con una passkey (MFA). Lo activa un administrador. */
   @Column({ default: false })
   passkeyRequired: boolean;
