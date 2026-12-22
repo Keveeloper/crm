@@ -154,16 +154,21 @@ export class InvitationsService {
         expiresAt: new Date(Date.now() + hours * 3_600_000),
       }),
     );
-    const organization = await this.organizations.findOneBy({
-      id: user.organizationId,
-    });
+    // El logo no se carga por defecto (select: false): va en el correo.
+    const organization = await this.organizations
+      .createQueryBuilder('organization')
+      .addSelect('organization.logo')
+      .where('organization.id = :id', { id: user.organizationId })
+      .getOne();
     try {
       await this.mailer.send(PasswordLinkMail, {
         to: { name: user.name, address: user.email },
         data: {
           purpose,
           name: user.name,
+          email: user.email,
           organization: organization?.name ?? 'tu empresa',
+          logo: organization?.logo,
           url: `${this.appUrl}/set-password?token=${token}`,
           hours,
         },
