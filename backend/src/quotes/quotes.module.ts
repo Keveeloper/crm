@@ -6,6 +6,7 @@ import { OrganizationsModule } from '../organizations/organizations.module.js';
 import { PriceBooksModule } from '../pricebooks/price-books.module.js';
 import { QuoteTemplatesModule } from '../quote-templates/quote-templates.module.js';
 import { Quote } from './quote.entity.js';
+import { QuoteMail } from './quote.mail.js';
 import { QuotesController } from './quotes.controller.js';
 import { QuotesService } from './quotes.service.js';
 
@@ -19,7 +20,7 @@ import { QuotesService } from './quotes.service.js';
     QuoteTemplatesModule,
   ],
   controllers: [QuotesController],
-  providers: [QuotesService],
+  providers: [QuotesService, QuoteMail],
   exports: [QuotesService],
 })
 export class QuotesModule {}

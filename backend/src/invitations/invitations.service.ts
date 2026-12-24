@@ -11,6 +11,7 @@ import { AuthenticationContext, PasswordHasher } from '@nestjs/authentication';
 import { Mailer } from '@nestjs/mail';
 import { createHash, randomBytes } from 'node:crypto';
 import { LessThan, Repository } from 'typeorm';
+import { canSendMail } from '../common/mail/branded-mail.js';
 import { HistoryService } from '../history/history.service.js';
 import { Organization } from '../organizations/organization.entity.js';
 import { User } from '../users/user.entity.js';
@@ -52,9 +53,7 @@ export class InvitationsService {
     this.appUrl = (
       config.get<string>('APP_URL') || 'http://localhost:5173'
     ).replace(/\/$/, '');
-    this.canSend =
-      !!config.get<string>('RESEND_API_KEY') ||
-      !this.appUrl.startsWith('https://');
+    this.canSend = canSendMail(config);
   }
 
   /** Envía la invitación a un usuario recién creado. Devuelve si el correo salió. */

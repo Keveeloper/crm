@@ -20,6 +20,7 @@ export const QUOTE_FIELD_LABELS: Record<string, string> = {
   discount: 'Descuento',
   tax: 'IVA',
   total: 'Total',
+  sentTo: 'Enviada por correo a',
 }
 
 export function formatQuoteHistory(field: string, value: string | null) {
