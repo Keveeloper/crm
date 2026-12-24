@@ -70,7 +70,7 @@ export class QuoteMail implements Mailable<QuoteMailData> {
       },
       replyTo: { name: seller.name, address: seller.email },
       attachments: [
-        ...(logo ? [logo] : []),
+        ...(logo ? [logo.attachment] : []),
         {
           filename: `${number}.pdf`,
           contentType: 'application/pdf',
@@ -80,7 +80,7 @@ export class QuoteMail implements Mailable<QuoteMailData> {
       html: brandedLayout({
         subject,
         organization,
-        hasLogo: !!logo,
+        logo,
         preheader: `Cotización ${number} de ${organization}: el PDF va adjunto.`,
         footer: `${organization} te envió esta cotización desde su CRM. Si respondes este correo, le llega a ${seller.name}.`,
         body: html`${paragraphs}
@@ -111,7 +111,8 @@ export class QuoteMail implements Mailable<QuoteMailData> {
           <p
             style="margin:12px 0 0;font-size:13px;line-height:20px;color:#6b7280"
           >
-            El detalle completo va en el PDF adjunto (${number}.pdf).
+            El detalle completo va en el PDF adjunto
+            <span style="white-space:nowrap">(${number}.pdf).</span>
           </p>
           <p
             style="margin:28px 0 0;padding-top:20px;border-top:1px solid #eef0f3;font-size:14px;line-height:21px;color:#111827"
