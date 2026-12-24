@@ -11,8 +11,11 @@ import {
   Put,
   Query,
   StreamableFile,
+  UseGuards,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { ApiBearerAuth, ApiProduces, ApiTags } from '@nestjs/swagger';
+import { ClientThrottlerGuard } from '../common/guards/client-throttler.guard.js';
 import { RequirePermission } from '../common/permissions/require-permission.decorator.js';
 import {
   CreateQuoteDto,
@@ -21,6 +24,7 @@ import {
   UpdateQuoteDto,
   UpdateQuoteStatusDto,
 } from './dto/quote.dto.js';
+import { SendQuoteDto } from './dto/send-quote.dto.js';
 import { QuotesService } from './quotes.service.js';
 
 @ApiTags('Cotizaciones')
@@ -54,6 +58,15 @@ export class QuotesController {
       type: 'application/pdf',
       disposition: `inline; filename="${number}.pdf"`,
     });
+  }
+
+  /** Envía la cotización al cliente con el PDF adjunto. Si estaba en borrador, queda enviada. */
+  @Post(':id/email')
+  @RequirePermission('quotes', 'edit')
+  @UseGuards(ClientThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  send(@Param('id', ParseUUIDPipe) id: string, @Body() dto: SendQuoteDto) {
+    return this.quotes.send(id, dto);
   }
 
   @Post()

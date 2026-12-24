@@ -3,7 +3,10 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { Mailer } from '@nestjs/mail';
 import { InjectRepository } from '@nestjs/typeorm';
 import { AuthenticationContext } from '@nestjs/authentication';
 import { EntityManager, In, Repository } from 'typeorm';
@@ -13,6 +16,7 @@ import {
   withAuditUsers,
 } from '../common/database/query.helpers.js';
 import { assertRelatedExists } from '../common/database/related-record.js';
+import { canSendMail } from '../common/mail/branded-mail.js';
 import { HistoryService } from '../history/history.service.js';
 import { OpportunitiesService } from '../opportunities/opportunities.service.js';
 import { Opportunity } from '../opportunities/opportunity.entity.js';
@@ -20,14 +24,17 @@ import { OrganizationsService } from '../organizations/organizations.service.js'
 import { PriceBooksService } from '../pricebooks/price-books.service.js';
 import { QuoteTemplatesService } from '../quote-templates/quote-templates.service.js';
 import { Product } from '../products/product.entity.js';
+import { User } from '../users/user.entity.js';
 import {
   CreateQuoteDto,
   ListQuotesQueryDto,
   QuoteItemDto,
   UpdateQuoteDto,
 } from './dto/quote.dto.js';
+import type { SendQuoteDto } from './dto/send-quote.dto.js';
 import { QuoteItem } from './quote-item.entity.js';
 import { quotePdf } from './quote-pdf.js';
+import { QuoteMail } from './quote.mail.js';
 import { quoteTotals } from './quote-totals.js';
 import { QUOTE_TRANSITIONS, Quote, type QuoteStatus } from './quote.entity.js';
 
@@ -44,6 +51,8 @@ export class QuotesService {
     private readonly organizations: OrganizationsService,
     private readonly priceBooks: PriceBooksService,
     private readonly templates: QuoteTemplatesService,
+    private readonly mailer: Mailer,
+    private readonly config: ConfigService,
   ) {}
 
   async findAll(query: ListQuotesQueryDto): Promise<Paginated<Quote>> {
@@ -232,6 +241,53 @@ export class QuotesService {
       number: quote.number,
       file: await quotePdf(quote, organization, design),
     };
+  }
+
+  /**
+   * Envía la cotización al cliente con el PDF de la plantilla elegida. Las respuestas le
+   * llegan a quien la envía. Si estaba en borrador, pasa a enviada.
+   */
+  async send(id: string, dto: SendQuoteDto) {
+    if (!canSendMail(this.config))
+      throw new ServiceUnavailableException(
+        'El envío de correos no está configurado',
+      );
+    const me = this.auth.requireUser();
+    const quote = await this.findOne(id);
+    if (!quote.items?.length)
+      throw new BadRequestException('La cotización no tiene productos');
+    const seller = await this.repo.manager.findOneByOrFail(User, { id: me.id });
+    const organization = await this.organizations.findCurrentWithLogo();
+    const design = await this.templates.designFor(dto.templateId);
+    const pdf = await quotePdf(quote, organization, design);
+    const to = [...new Set(dto.to)];
+
+    await this.mailer.send(QuoteMail, {
+      to,
+      bcc: dto.copyMe ? seller.email : undefined,
+      data: {
+        subject: dto.subject.trim(),
+        message: dto.message,
+        organization: organization.name,
+        logo: organization.logo,
+        number: quote.number,
+        total: quote.total,
+        validUntil: quote.validUntil,
+        seller: { name: seller.name, email: seller.email },
+        pdf,
+      },
+    });
+
+    // En el historial queda a quién se envió.
+    await this.history.recordChanges(ENTITY, quote, { sentTo: to.join(', ') });
+    if (quote.status === 'draft')
+      try {
+        await this.updateStatus(id, 'sent');
+      } catch (error) {
+        // El correo ya salió: si alguien cambió el estado al mismo tiempo, se deja el suyo.
+        if (!(error instanceof ConflictException)) throw error;
+      }
+    return this.findOne(id);
   }
 
   // ---------- Internos ----------

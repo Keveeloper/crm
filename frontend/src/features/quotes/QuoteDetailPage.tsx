@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft, Lock, RefreshCw, RefreshCwOff, Trash2 } from 'lucide-react'
+import { ArrowLeft, Lock, RefreshCw, RefreshCwOff, Send, Trash2 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
@@ -19,6 +19,7 @@ import { LockedDialog } from './LockedDialog'
 import { LineItemsTable } from './LineItemsTable'
 import { QuoteEditor } from './QuoteEditor'
 import { QuotePdfButton } from './QuotePdfButton'
+import { SendQuoteDialog } from './SendQuoteDialog'
 import { SyncedTag } from './SyncedTag'
 import { QuoteTotals } from './QuoteTotals'
 
@@ -34,6 +35,7 @@ export function QuoteDetailPage() {
   const [dirty, setDirty] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [lockedNotice, setLockedNotice] = useState(false)
+  const [sending, setSending] = useState(false)
 
   if (quote.isPending) return <DetailSkeleton />
   if (quote.isError) return <p className="text-destructive">{errorMessage(quote.error)}</p>
@@ -80,6 +82,11 @@ export function QuoteDetailPage() {
             {canEdit && synced && !won && q.status !== 'accepted' && (
               <Button size="lg" variant="outline" disabled={sync.isPending} onClick={() => sync.mutate({ quote: q, on: false })}>
                 <RefreshCwOff /> Dejar de sincronizar
+              </Button>
+            )}
+            {canEdit && (
+              <Button size="lg" disabled={blocked} onClick={() => setSending(true)}>
+                <Send /> Enviar al cliente
               </Button>
             )}
             <QuotePdfButton quote={q} disabled={blocked} />
@@ -153,6 +160,7 @@ export function QuoteDetailPage() {
         </div>
       </div>
 
+      {sending && <SendQuoteDialog quote={q} open onOpenChange={setSending} />}
       {lockedNotice && <LockedDialog quote={q} onClose={() => setLockedNotice(false)} />}
       <ConfirmDialog
         open={deleting}

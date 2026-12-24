@@ -76,3 +76,22 @@ export function useQuotePdf() {
     onError: () => toast.error('No se pudo generar el PDF'),
   })
 }
+
+export interface SendQuoteInput {
+  to: string[]
+  subject: string
+  message: string
+  templateId?: string
+  copyMe: boolean
+}
+
+/** Envía la cotización al cliente con el PDF adjunto. En borrador, queda enviada. */
+export function useSendQuote(id: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: SendQuoteInput) => (await api.post<Quote>(`/quotes/${id}/email`, input)).data,
+    onSettled: () => {
+      for (const key of ['quotes', 'opportunities', 'history']) queryClient.invalidateQueries({ queryKey: [key] })
+    },
+  })
+}
