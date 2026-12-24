@@ -54,11 +54,11 @@ export class PasswordLinkMail implements Mailable<PasswordLinkMailData> {
     return {
       subject,
       from: { name: organization, address: this.fromAddress },
-      attachments: logo ? [logo] : [],
+      attachments: logo ? [logo.attachment] : [],
       html: brandedLayout({
         subject,
         organization,
-        hasLogo: !!logo,
+        logo,
         preheader: invite
           ? `Tu acceso al CRM de ${organization} está listo. Solo falta crear tu contraseña.`
           : `Tu administrador restableció tu contraseña. El enlace vence en ${expires}.`,

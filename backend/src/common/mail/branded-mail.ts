@@ -17,15 +17,68 @@ export function canSendMail(config: ConfigService) {
   );
 }
 
-/** El logo va como imagen adjunta en línea (cid): Gmail y Outlook bloquean las imágenes en data URL. */
-export function inlineLogo(logo?: string | null): MailAttachmentInput | null {
+/** Caja donde cabe el logo, en píxeles. */
+const LOGO_BOX = { width: 200, height: 40 };
+
+/** Ancho y alto en píxeles de un PNG o un JPEG, leídos de su encabezado. */
+export function imageSize(
+  file: Buffer,
+): { width: number; height: number } | null {
+  // PNG: el bloque IHDR va justo después de la firma.
+  if (file.length >= 24 && file.readUInt32BE(0) === 0x89504e47)
+    return { width: file.readUInt32BE(16), height: file.readUInt32BE(20) };
+  // JPEG: se recorren los segmentos hasta el que trae las medidas (SOF).
+  if (file.length < 4 || file.readUInt16BE(0) !== 0xffd8) return null;
+  let at = 2;
+  while (at + 9 < file.length) {
+    if (file[at] !== 0xff) return null;
+    const marker = file[at + 1];
+    if (
+      marker >= 0xc0 &&
+      marker <= 0xcf &&
+      ![0xc4, 0xc8, 0xcc].includes(marker)
+    )
+      return {
+        height: file.readUInt16BE(at + 5),
+        width: file.readUInt16BE(at + 7),
+      };
+    at += 2 + file.readUInt16BE(at + 2);
+  }
+  return null;
+}
+
+export interface InlineLogo {
+  attachment: MailAttachmentInput;
+  /** Medidas con que se muestra: cabe en la caja sin deformarse. */
+  width: number;
+  height: number;
+}
+
+/**
+ * El logo va como imagen adjunta en línea (cid): Gmail y Outlook bloquean las imágenes en
+ * data URL. Sus medidas van fijas en el HTML, calculadas con su proporción real: así ningún
+ * cliente de correo lo estira ni lo aplasta.
+ */
+export function inlineLogo(logo?: string | null): InlineLogo | null {
   const match = logo?.match(/^data:(image\/(png|jpeg));base64,(.+)$/);
   if (!match) return null;
+  const content = Buffer.from(match[3], 'base64');
+  const size = imageSize(content);
+  if (!size?.width || !size.height) return null;
+  const scale = Math.min(
+    LOGO_BOX.width / size.width,
+    LOGO_BOX.height / size.height,
+    1,
+  );
   return {
-    cid: 'logo',
-    filename: match[2] === 'png' ? 'logo.png' : 'logo.jpg',
-    contentType: match[1],
-    content: Buffer.from(match[3], 'base64'),
+    attachment: {
+      cid: 'logo',
+      filename: match[2] === 'png' ? 'logo.png' : 'logo.jpg',
+      contentType: match[1],
+      content,
+    },
+    width: Math.max(1, Math.round(size.width * scale)),
+    height: Math.max(1, Math.round(size.height * scale)),
   };
 }
 
@@ -34,8 +87,8 @@ export interface BrandedMail {
   /** Frase que la bandeja de entrada muestra junto al asunto. */
   preheader: string;
   organization: string;
-  /** Si el correo lleva el logo adjunto (cid:logo); si no, va el nombre de la empresa. */
-  hasLogo: boolean;
+  /** El logo adjunto (cid:logo); sin él va el nombre de la empresa. */
+  logo: InlineLogo | null;
   /** Contenido de la tarjeta, debajo del logo. */
   body: SafeHtml;
   /** Texto pequeño debajo de la tarjeta. */
@@ -47,13 +100,14 @@ export interface BrandedMail {
  * Tablas y estilos en línea, que es lo que respetan Gmail, Outlook y Apple Mail.
  */
 export function brandedLayout(mail: BrandedMail): SafeHtml {
-  const { subject, preheader, organization, hasLogo, body, footer } = mail;
-  const brand = hasLogo
+  const { subject, preheader, organization, logo, body, footer } = mail;
+  const brand = logo
     ? html`<img
         src="cid:logo"
         alt="${organization}"
-        height="40"
-        style="display:block;height:40px;width:auto;max-width:200px;border:0;outline:none"
+        width="${logo.width}"
+        height="${logo.height}"
+        style="display:block;width:${logo.width}px;height:${logo.height}px;max-width:100%;border:0;outline:none"
       />`
     : html`<span
         style="font-size:18px;font-weight:700;color:#111827;letter-spacing:-0.2px"
